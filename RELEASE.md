@@ -1,0 +1,17 @@
+# 1.3.0 release candidate
+
+The original Node, Fastify, React and SQLite app remains in place. The archive includes a compiled dashboard, source, tests and lockfile. It excludes dependencies, user data and model weights.
+
+- Studio adds sourced local drafts, scripts, persistent job timers and run history. The queue exports MP4s and evidence reports. New profiles start in local review mode.
+- RSS discovery uses US and UK trends, NASA and BBC technology as leads. Local editorial checks score hooks, compare generated claims to source excerpts and allow one rewrite. A matching quote alone cannot prove the interpretation. User scripts rely on editorial review.
+- Quality checks inspect decoding, dimensions, sound, black frames and duplicate file hashes. The upload worker checks file integrity and channel identity. Interrupted uploads stay on hold. Private and unlisted videos have a separate queue section.
+- The database upgrade adds research, audit, schedule, script and observation records. Performance sampling depends on the app running during the measurement windows. No new fees are required.
+- Remaining validation includes Windows launch and backup, real Ollama generation with current feeds, external media, OAuth, private upload, analytics and long-running multi-channel tests. Review API policy for derived metrics and data retention before production deployment. The existing learner is experimental. No live credentials are bundled.
+
+## 1.4.0
+
+- Ranked live feeds with search demand, headline relevance, freshness, corroborating headline domains and a conservative editorial suitability heuristic. Reported search volume is a Google Trends signal, not YouTube views.
+- Reject unrelated Google headlines, decode entities safely, update existing observations, report partial outages and fail explicitly on total feed failure.
+- Match topics across compatible channel profiles, cool down failed RSS productions and fix daily planning boundaries across daylight saving transitions.
+- Keep feed-discovered videos in review because headlines and general background research do not independently verify current events. This applies even when unattended release is enabled.
+- Reproduce the isolated live discovery and planning test with `node scripts/trends-smoke.mjs`. No accounts, model or upload required. On 22 December 2026 the app reached all four feeds and stored 32 topics after filtering. Its one-video lab planned Dune; other high-scoring topics included the December full moon and an ISS maintenance spacewalk. These are unverified leads, not published claims.

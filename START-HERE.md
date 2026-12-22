@@ -1,0 +1,24 @@
+# FactForge · Master Control 1.4.0
+
+## Windows 11
+
+1. Extract the entire folder to a writable location. Install [Node.js 24 LTS](https://nodejs.org/) and double-click **Start.cmd**. The first run downloads npm dependencies. Keep the console open while scheduling work. The dashboard opens at http://localhost:4600.
+2. Keep Zero cost enabled. In Channels choose Add a channel, leave Local export only checked, and create one Global lab profile. The default is review mode and one trend Short per day. Use separate editorial identities for additional channels.
+3. For an isolated test, open a terminal in this folder after setup and run `node scripts/smoke.mjs`. It creates an independent test database, renders a math story, checks the video and prints its path. The first narration downloads Kokoro weights. No Google account or writer is required.
+4. To render your own story, enable the master autopilot switch, open Studio and enter the topic, angle, HTTPS source, verified notes and finished script. Use one sentence per line, up to 32 lines of 300 characters each. Check the production timer in Studio. In Queue preview the result, inspect the evidence report and save the export. Studio briefs stay local even if a channel is later linked.
+5. For automatic writing, install [Ollama](https://ollama.com/download), open it and choose qwen3.5:4b in Settings for the 3060 Ti. Download the model there or run `ollama pull qwen3.5:4b`. Keep discovery, planning and production enabled. The computer must be awake. Network access is needed for feeds, research and model downloads.
+6. Without footage the renderer uses colour backgrounds and captions. Add your own footage in data/live/library. For the query "night sky" use night-sky.mp4 and night-sky.mp4.license.txt containing owner, source and usage rights. Alternatively configure optional stock sources. Review each asset and factual claim before publication.
+
+## Uploads
+
+Use README.md for Google configuration. Start with one authorized channel in Review mode. Disable Local export only for that profile, link it and verify its identity. New scheduled productions can now be released. Reviewed uploads default to private. Confirm visibility, audience and synthetic media choices. Inspect the result in YouTube Studio before allowing public posts.
+
+Unattended public trend uploads require the master switch, a linked non-local Autopilot profile, the release timer and the public posting checkbox in Settings under Limits. Use only for general audiences. This path declares synthetic media. Warnings and RSS-discovered stories require review. The separate legacy clip and long-form options have independent rules. Leave those categories off for a Shorts-only channel. Disable autopilot before changing accounts. In-flight uploads cannot be recalled.
+
+An ambiguous upload stays on hold. Inspect YouTube Studio before closing the hold. Avoid manually re-uploading a video that already exists. The app cannot guarantee eligibility, audience growth, ad revenue or independent verification of every claim. Use Studio for authoritative eligibility and earnings. Have a parent or guardian handle any required adult payment setup.
+
+## Maintenance
+
+- Stop the server with Ctrl+C before Backup.cmd. It copies data to a dated folder under %LOCALAPPDATA%\FactForge-Backups. Keep backups private. They contain credentials and the decryption key. Restore the complete data folder while stopped. Back up existing installations before migration. Check saved settings before restarting an older installation.
+- If FFmpeg fails, install an FFmpeg build with libx264 and AAC, set FFMPEG_PATH to the full executable path and reopen Start.cmd. To reinstall dependencies delete node_modules only and reopen Start.cmd.
+- For development use npm ci, npm run typecheck, npm test and npm run build. A fresh Git checkout needs the build step before npm start. Start the server with npm start. Use npm run demo separately for sample data. Keep the server on localhost and run only one instance per data folder.

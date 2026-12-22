@@ -1,0 +1,14 @@
+node_modules/
+data/
+*.log
+.env
+.env.*
+!.env.example
+web/dist/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
