@@ -1,9 +1,9 @@
-# FactForge · Master Control 1.4.0
+# FactForge · Master Control 1.5.0
 
 ## Windows 11
 
 1. Extract the entire folder to a writable location. Install [Node.js 24 LTS](https://nodejs.org/) and double-click **Start.cmd**. The first run downloads npm dependencies. Keep the console open while scheduling work. The dashboard opens at http://localhost:4600.
-2. Keep Zero cost enabled. In Channels choose Add a channel, leave Local export only checked, and create one Global lab profile. The default is review mode and one trend Short per day. Use separate editorial identities for additional channels.
+2. Keep Zero cost enabled. In Channels choose Add a channel, leave Local export only checked, and create one Global lab profile if testing facts, or keep the new Gaming profile for clips. The default is review mode and one trend Short per day. Use separate editorial identities for additional channels.
 3. For an isolated test, open a terminal in this folder after setup and run `node scripts/smoke.mjs`. It creates an independent test database, renders a math story, checks the video and prints its path. The first narration downloads Kokoro weights. No Google account or writer is required.
 4. To render your own story, enable the master autopilot switch, open Studio and enter the topic, angle, HTTPS source, verified notes and finished script. Use one sentence per line, up to 32 lines of 300 characters each. Check the production timer in Studio. In Queue preview the result, inspect the evidence report and save the export. Studio briefs stay local even if a channel is later linked.
 5. For automatic writing, install [Ollama](https://ollama.com/download), open it and choose qwen3.5:4b in Settings for the 3060 Ti. Download the model there or run `ollama pull qwen3.5:4b`. Keep discovery, planning and production enabled. The computer must be awake. Network access is needed for feeds, research and model downloads.
@@ -22,3 +22,7 @@ An ambiguous upload stays on hold. Inspect YouTube Studio before closing the hol
 - Stop the server with Ctrl+C before Backup.cmd. It copies data to a dated folder under %LOCALAPPDATA%\FactForge-Backups. Keep backups private. They contain credentials and the decryption key. Restore the complete data folder while stopped. Back up existing installations before migration. Check saved settings before restarting an older installation.
 - If FFmpeg fails, install an FFmpeg build with libx264 and AAC, set FFMPEG_PATH to the full executable path and reopen Start.cmd. To reinstall dependencies delete node_modules only and reopen Start.cmd.
 - For development use npm ci, npm run typecheck, npm test and npm run build. A fresh Git checkout needs the build step before npm start. Start the server with npm start. Use npm run demo separately for sample data. Keep the server on localhost and run only one instance per data folder.
+
+## Gaming clips
+
+Create or edit a profile with niche **Gaming** and only **Clips** enabled. Keep Review and Local export only checked for the first test. Enable autopilot, open Clips and refresh the game chart. Add a creator source only with permission to edit and monetize its recordings. Supply a recording through the documented local intake, with the game name in the stream title. Clip selection uses the game priority and moment score. Steam rankings measure players on Steam, not viewers across all platforms; there is no automated acquisition of third-party footage.

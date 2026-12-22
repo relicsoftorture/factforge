@@ -16,6 +16,7 @@ import { channelPosterior, choose, evidence, lifts, videoValue, type Outcome } f
 import { tooSimilar } from './similarity.ts';
 import { dueAt, evaluate, parseCampaigns } from './campaigns.ts';
 
+import {refreshGames,gamingNiche} from './games.ts';
 import {quality,editor,discover,digest,fitsNiche} from './studio.ts';
 export interface EngineDeps {
   studio?:ReturnType<typeof editor>;
@@ -561,6 +562,7 @@ export function createEngine(d: EngineDeps) {
 
   const jobs: Record<string, { every: number; run: () => Promise<unknown> }> = {
     sync: { every: 3 * HOUR, run: async () => { await sync(); learn(); } },
+    games: { every: 6 * HOUR, run: async () => { if(d.studio && settings.get().autopilot && active().some(c=>categoriesOf(c).includes('clips')&&gamingNiche(c.niche))) { await refreshGames(db,d.now()); if(enabled('plan'))await plan(); } } },
     trends: { every: 6 * HOUR, run: async () => { if (settings.get().autopilot) { await findTrends(); if(enabled("plan"))await plan(); } } },
     reflect: { every: DAY, run: async () => { if (settings.get().autopilot) await reflect(); } },
     plan: { every: HOUR / 2, run: async () => { await plan(); await planLong(); } },

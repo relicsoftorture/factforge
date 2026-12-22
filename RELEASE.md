@@ -15,3 +15,11 @@ The original Node, Fastify, React and SQLite app remains in place. The archive i
 - Match topics across compatible channel profiles, cool down failed RSS productions and fix daily planning boundaries across daylight saving transitions.
 - Keep feed-discovered videos in review because headlines and general background research do not independently verify current events. This applies even when unattended release is enabled.
 - Reproduce the isolated live discovery and planning test with `node scripts/trends-smoke.mjs`. No accounts, model or upload required. On 22 December 2026 the app reached all four feeds and stored 32 topics after filtering. Its one-video lab planned Dune; other high-scoring topics included the December full moon and an ISS maintenance spacewalk. These are unverified leads, not published claims.
+
+## 1.5.0 — Gaming clips
+
+- New dashboard profiles default to Gaming with streamer clips selected; existing profiles and the facts workflow remain unchanged.
+- Steam weekly most-played chart provides game names, player peaks and week-over-week rank movement. The game priority score is a heuristic, not YouTube search demand. Steam-only coverage excludes games without a Steam chart.
+- Gaming profiles prioritize the highest-ranked game among unused moments from permitted recordings, then the moment score. Titles must identify the game; common names such as CS2 and PUBG are recognized.
+- No footage is downloaded by this feature. Use original or commercially authorized recordings and retain the publisher/creator rights documentation. A valid license does not guarantee monetization of reused footage. Movie excerpts are not automatically sourced.
+- The live chart test is `node scripts/games-smoke.mjs`. No credentials required.

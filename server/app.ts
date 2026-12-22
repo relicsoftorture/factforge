@@ -96,7 +96,7 @@ export async function createApp(o: { dataDir: string; port: number; demo: boolea
 
   app.post('/api/run/:job', async (req) => {
     live();
-    const { job } = z.object({ job: z.enum(['sync', 'trends', 'plan', 'reflect', 'watch', 'folder','produce','publish','local','tidy','dig']) }).parse(req.params);
+    const { job } = z.object({ job: z.enum(['sync', 'trends', 'games', 'plan', 'reflect', 'watch', 'folder','produce','publish','local','tidy','dig']) }).parse(req.params);
     if (!['sync', 'watch', 'folder','produce','publish','local','tidy','dig'].includes(job) && !settings.get().autopilot) throw new Refusal(409, 'Turn autopilot on first.');
     if(!engine.enabled(job)) throw new Refusal(409,'Enable this automation first.');
     if (engine.running.has(job)) throw new Refusal(409, 'That is already running.');

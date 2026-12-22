@@ -1,6 +1,6 @@
 # Master Control
 
-See [START-HERE.md](START-HERE.md) for Windows setup, the free local workflow and release controls. Version 1.4.0 supports up to 20 profiles. This reference also describes the optional legacy workflows.
+See [START-HERE.md](START-HERE.md) for Windows setup, the free local workflow and release controls. Version 1.5.0 supports up to 20 profiles. This reference also describes the optional legacy workflows.
 
 It runs on your own computer. Your keys and data stay there, apart from the requests it sends to the services you connect.
 

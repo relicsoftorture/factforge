@@ -12,8 +12,8 @@ function AddStreamer() {
   return <form className="grid-form" onSubmit={async (e) => { e.preventDefault(); setBusy(true); if (await act('sources', d, 'Following. Looking through recent streams now')) set({ url: '', allowed: false, note: '', campaign_id: null }); setBusy(false); }}>
     <Field label="Channel link" hint="The YouTube channel where full streams are uploaded, or a Twitch channel.">{(id) => <input id={id} required maxLength={300} value={d.url} placeholder="youtube.com/@channel or twitch.tv/name" onChange={(e) => set({ ...d, url: e.target.value })} />}</Field>
     {camps.length > 0 && <Field label="Paid by a campaign" hint="Clips get its rules and a reminder to submit.">{(id) => <select id={id} value={d.campaign_id ?? ''} onChange={(e) => set({ ...d, campaign_id: Number(e.target.value) || null })}><option value="">No</option>{camps.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}</Field>}
-    <label className="check"><input type="checkbox" checked={d.allowed} onChange={(e) => set({ ...d, allowed: e.target.checked })} />I have permission to clip and repost this streamer</label>
-    {d.allowed && <Field label="Where that permission is" hint="You'll want this if YouTube ever asks.">{(id) => <input id={id} required maxLength={300} value={d.note} placeholder="Clipping rules in their Discord, 12 December" onChange={(e) => set({ ...d, note: e.target.value })} />}</Field>}
+    <label className="check"><input type="checkbox" checked={d.allowed} onChange={(e) => set({ ...d, allowed: e.target.checked })} />I have permission to edit, repost and monetize these recordings</label>
+    {d.allowed && <Field label="Where that permission is" hint="Record the permission and its commercial-use terms.">{(id) => <input id={id} required maxLength={300} value={d.note} placeholder="Clipping rules in their Discord, 12 December" onChange={(e) => set({ ...d, note: e.target.value })} />}</Field>}
     <div className="form-end row"><button className="btn primary" disabled={busy}>{busy ? 'Looking it up' : 'Follow streamer'}</button>{!s.settings.googleApiKey && !s.settings.twitchClientId && !s.demo && <button type="button" className="btn quiet" onClick={() => { location.hash = 'settings'; say('Add a Google API key under Streamer clips'); }}>Needs a key first</button>}</div>
   </form>;
 }
@@ -68,6 +68,10 @@ export function Clips() {
   const connected = s.channels.some((c) => c.categories.includes('clips')), streams = s.vods.filter((v) => !only || v.source === only), names = [...new Set(s.vods.map((v) => v.source))];
   return <>
     <header className="top with-action"><div><h1>Clips</h1><p>The app checks each streamer every half hour, finds the moments viewers reacted to, and cuts the best ones once it has the recording.</p></div><div className="row"><Act path="run/watch" done="Checking for new streams">Check now</Act><button className="btn primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Follow a streamer'}</button></div></header>
+    <Panel title="Trending PC games" side={<Act path="run/games" done="Checking Steam rankings">Refresh games</Act>}>
+      <p className="soft">Weekly Steam player peaks and rank movement. Gaming profiles prioritize available authorized recordings whose titles identify these games. Steam coverage does not include every game or platform.</p>
+      {s.games.length>0?<div className="scroll"><table><thead><tr><th>Game</th><th>Weekly peak</th><th>Rank</th><th>Priority</th></tr></thead><tbody>{s.games.map(g=><tr key={g.appid}><td><a href={`https://store.steampowered.com/app/${g.appid}/`} target="_blank" rel="noreferrer">{g.name}</a></td><td>{g.peak.toLocaleString()}</td><td>{g.rank}</td><td>{g.score}/100</td></tr>)}</tbody></table></div>:<Empty>Create a Gaming clips profile, enable autopilot and refresh to load rankings.</Empty>}
+    </Panel>
     {!connected && s.sources.length > 0 && <p className="notice"><b>No channel makes streamer clips yet.</b> <a href="#categories">Connect one in Categories</a>.</p>}
     {adding && <Panel title="Follow a streamer"><AddStreamer /></Panel>}
     {s.sources.length > 0 && <Panel title="Streamers"><ul className="lines">{s.sources.map((x) => <Streamer key={x.id} x={x} />)}</ul></Panel>}

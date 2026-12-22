@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {useDesk,when,type State} from '../api.ts';
 import {Act,Panel} from '../ui.tsx';
 
-const names:Record<string,string>={sync:'Account sync',trends:'Discover topics',plan:'Fill queue',reflect:'Review results',local:'Check local model',produce:'Render next video',publish:'Release approved videos',tidy:'Clean old jobs',watch:'Scan sources',folder:'Check recordings',dig:'Find moments'};
+const names:Record<string,string>={sync:'Account sync',trends:'Discover topics',games:'Rank trending PC games',plan:'Fill queue',reflect:'Review results',local:'Check local model',produce:'Render next video',publish:'Release approved videos',tidy:'Clean old jobs',watch:'Scan sources',folder:'Check recordings',dig:'Find moments'};
 function Task({job:j}:{job:State['automations'][number]}){
   const {s}=useDesk(), [minutes,set]=useState(j.minutes);
   return <tr><td><b>{names[j.name]??j.name}</b><small>{j.error??(j.ended?'Finished '+when(j.ended,s.now):'No completed run')}</small></td>

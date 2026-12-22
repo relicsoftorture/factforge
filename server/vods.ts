@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import {games,gamingNiche,matchGame} from './games.ts';
 import { NotReady } from './ollama.ts';
 import { join } from 'node:path';
 import type { CampaignRow, ChannelRow, Db, MomentRow, SourceRow, VodRow } from './db.ts';
@@ -231,6 +232,12 @@ export function createVods(d: VodDeps) {
     const rows = db.all<PickedMoment>(`SELECT m.*, s.id source_id, s.name source_name, s.kind, s.campaign_id, v.url, v.file, v.seconds FROM moments m JOIN vods v ON v.id = m.vod_id JOIN sources s ON s.id = v.source_id
       WHERE m.status = 'picked' AND v.dug_at IS NOT NULL AND ${USABLE} AND ${UNUSED} AND ${o.campaign ? `s.kind = 'campaign' AND s.campaign_id = ${Number(o.campaign)}` : `s.kind != 'campaign'${o.unpaidOnly ? ' AND s.campaign_id IS NULL' : ''}`}
       ORDER BY m.score DESC, v.published_at DESC`);
+    if(!o.campaign&&gamingNiche(c.niche)){
+      const ranking=games(db,d.now());
+      const matched=rows.map(r=>({r,g:matchGame(ranking,vodRow(r.vod_id).title)})).filter(x=>x.g);
+      // Select from the highest-ranked games with eligible and unused moments.
+      return matched.sort((a,b)=>b.g!.score-a.g!.score||b.r.score-a.r.score)[0]?.r??null;
+    }
     const names = [...new Set(rows.map((r) => r.source_name))];
     if (!names.length) return null;
     const name = names.length === 1 ? names[0] : choose(channelPosterior(evidence(history, 'source'), c.id, names), { role: c.role, rng: d.rng }).arm;

@@ -13,7 +13,7 @@ function Form({ start, submit, label }: { start: Draft; submit: (d: Draft) => Pr
     <label className="field">Profile name<input required value={d.name} maxLength={80} onChange={e=>up({name:e.target.value})}/></label>
     <label className="inline"><input type="checkbox" checked={!!d.export_only} onChange={e=>up({export_only:+e.target.checked})}/> Local export only</label>
     <fieldset className="field wide"><legend>Makes</legend><div className="row">{(Object.keys(CATEGORY) as (keyof typeof CATEGORY)[]).map((k) => <label key={k} className="pill"><input type="checkbox" checked={d.categories.includes(k)} onChange={(e) => up({ categories: e.target.checked ? [...d.categories, k] : d.categories.filter((x) => x !== k) })} />{CATEGORY[k].name}</label>)}</div></fieldset>
-    <Field label={needsNiche ? 'Niche' : 'Niche (optional)'} hint="Use Global for all feeds, or enter keywords to match stories.">{(id) => <input id={id} value={d.niche} required={needsNiche} maxLength={80} placeholder="everyday science" onChange={(e) => up({ niche: e.target.value })} />}</Field>
+    <Field label={needsNiche ? 'Niche' : 'Niche (optional)'} hint="Use Gaming for game-ranked authorized clips, Global for all feeds, or enter story keywords.">{(id) => <input id={id} value={d.niche} required={needsNiche} maxLength={80} placeholder="everyday science" onChange={(e) => up({ niche: e.target.value })} />}</Field>
     <Field label="Role" hint="The lab tests ideas first. Growth channels use what worked.">{(id) => <select id={id} value={d.role} onChange={(e) => up({ role: e.target.value as Draft['role'] })}><option value="growth">Growth channel</option><option value="lab">Experiment lab</option></select>}</Field>
     <Field label="Character" hint="Who is talking? Give each channel its own, so they don't read as copies.">{(id) => <textarea id={id} value={d.persona} maxLength={600} rows={2} placeholder="Dry lab tech who loves a clean demo" onChange={(e) => up({ persona: e.target.value })} />}</Field>
     <Field label="Spoken voice" hint="Free, and made on this computer.">{(id) => <select id={id} value={d.voice} onChange={(e) => up({ voice: e.target.value })}><option value="">Picked for you</option>{Object.entries(VOICES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>}</Field>
@@ -56,7 +56,7 @@ export function Channels() {
   return <>
     <header className="top with-action"><h1>Channels</h1><div className="row"><Act path="run/sync" done="Refreshing from YouTube">Refresh now</Act>{s.channels.length < 20 && <button className="btn primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Add a channel'}</button>}</div></header>
     {adding && <Panel title={hasLab ? 'Add a growth channel' : 'Add your lab channel'}>
-      <Form label="Create profile" start={{name:'Channel '+(s.channels.length+1),export_only:1,role:hasLab?'growth':'lab',niche:'Global',persona:'',mode:'review',per_day:1,voice:'',categories:['trends']}} submit={async d=>{
+      <Form label="Create profile" start={{name:'Channel '+(s.channels.length+1),export_only:1,role:hasLab?'growth':'lab',niche:'Gaming',persona:'',mode:'review',per_day:1,voice:'',categories:['clips']}} submit={async d=>{
         if(!d.export_only&&!ready&&!s.demo){say('Set up Google in Settings or select local export.',true);return}
         if(await act('channels',{...d,export_only:!!d.export_only},'Profile created'))setAdding(false);
       }}/>
