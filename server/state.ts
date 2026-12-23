@@ -5,6 +5,7 @@ import type { SettingsStore } from './settings.ts';
 import type { Engine } from './engine.ts';
 import { armsOf, CATEGORIES, categoriesOf, clipArms, CLIP_DIMENSIONS, DIMENSIONS } from './choices.ts';
 import { evidence, posterior, verdict } from './learner.ts';
+import {previewRows,previewAssets} from './preview.ts';
 import {games} from './games.ts';
 import { INCOME, moves, rate } from './earning.ts';
 import { MODEL_SIZE, type Ollama } from './ollama.ts';
@@ -117,7 +118,7 @@ export function buildState({ db, settings, engine, local, demo, redirect, dataDi
 
   const sum = (from: number, to: number) => daily.slice(from, to).reduce((n, d) => ({ views: n.views + d.views, revenue: n.revenue + d.revenue }), { views: 0, revenue: 0 });
   return {
-    now: new Date(now).toISOString(), demo, redirect, settings: s, channels, daily, videos, trends, games:games(db,now), campaigns, submissions, todos, categories, sources, vods, looseFiles: engine.vods.looseFiles(), recordingsFolder: engine.vods.folderPath, freeDisk,
+    now: new Date(now).toISOString(), demo, redirect, settings: s, channels, daily, videos, trends, previews:previewRows(db), previewAssets:previewAssets(db), games:games(db,now), campaigns, submissions, todos, categories, sources, vods, looseFiles: engine.vods.looseFiles(), recordingsFolder: engine.vods.folderPath, freeDisk,
     learning: { dimensions, samples: outcomes.length, playbook: s.playbook, clips: { dimensions: clipDimensions, samples: clipOutcomes.length } },
     totals: {
       ads: rows.reduce((n, c) => n + c.revenue_total, 0), last30: sum(60, 90), prior30: sum(30, 60),

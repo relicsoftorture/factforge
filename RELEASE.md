@@ -23,3 +23,10 @@ The original Node, Fastify, React and SQLite app remains in place. The archive i
 - Gaming profiles prioritize the highest-ranked game among unused moments from permitted recordings, then the moment score. Titles must identify the game; common names such as CS2 and PUBG are recognized.
 - No footage is downloaded by this feature. Use original or commercially authorized recordings and retain the publisher/creator rights documentation. A valid license does not guarantee monetization of reused footage. Movie excerpts are not automatically sourced.
 - The live chart test is `node scripts/games-smoke.mjs`. No credentials required.
+
+## 2.0.0 — Format Lab preview release
+
+- Standalone unassigned preview records, real vertical FFmpeg rendering, original block-world offline demo, user-authorized recording intake, optional local-AI captions and five format templates including situational memes.
+- Reference discovery uses official YouTube search and classifies title patterns. Requires an API key; no media is downloaded and no exact audio or visual analysis is claimed.
+- Approve/reject before assignment; explicit destination, visibility and audience, SHA-256 integrity and duplicate checks, separate queue entry only after approval. Rejection never generates an upload.
+- New channel profiles have no automatic categories enabled. Existing profiles preserve their categories.

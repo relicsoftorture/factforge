@@ -95,6 +95,8 @@ CREATE TABLE IF NOT EXISTS usage (day TEXT NOT NULL, kind TEXT NOT NULL, amount 
 /** Columns added after the first version. Safe to run on every start. */
 function upgrade(raw: DatabaseSync): void {
   raw.exec(`
+    CREATE TABLE IF NOT EXISTS preview_assets(id INTEGER PRIMARY KEY,name TEXT NOT NULL,file TEXT NOT NULL,rights TEXT NOT NULL,duration REAL NOT NULL,created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS previews(id INTEGER PRIMARY KEY,format TEXT NOT NULL,asset_id INTEGER REFERENCES preview_assets(id),hook TEXT NOT NULL,payoff TEXT NOT NULL,title TEXT NOT NULL,length REAL NOT NULL,start REAL,mute INTEGER NOT NULL,status TEXT NOT NULL,note TEXT,digest TEXT,report TEXT,video_id INTEGER REFERENCES videos(id) ON DELETE SET NULL,created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS game_charts(appid INTEGER PRIMARY KEY,name TEXT NOT NULL,rank INTEGER NOT NULL,prior_rank INTEGER NOT NULL,peak INTEGER NOT NULL,score INTEGER NOT NULL,chart_at TEXT NOT NULL,checked_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS scripts(video INTEGER PRIMARY KEY REFERENCES videos(id) ON DELETE CASCADE, text TEXT);
     CREATE TABLE IF NOT EXISTS runs(name TEXT PRIMARY KEY, started TEXT, ended TEXT, error TEXT, enabled INTEGER DEFAULT 1, interval_ms INTEGER);

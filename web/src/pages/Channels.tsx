@@ -56,7 +56,7 @@ export function Channels() {
   return <>
     <header className="top with-action"><h1>Channels</h1><div className="row"><Act path="run/sync" done="Refreshing from YouTube">Refresh now</Act>{s.channels.length < 20 && <button className="btn primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Add a channel'}</button>}</div></header>
     {adding && <Panel title={hasLab ? 'Add a growth channel' : 'Add your lab channel'}>
-      <Form label="Create profile" start={{name:'Channel '+(s.channels.length+1),export_only:1,role:hasLab?'growth':'lab',niche:'Gaming',persona:'',mode:'review',per_day:1,voice:'',categories:['clips']}} submit={async d=>{
+      <Form label="Create profile" start={{name:'Channel '+(s.channels.length+1),export_only:1,role:hasLab?'growth':'lab',niche:'Gaming',persona:'',mode:'review',per_day:1,voice:'',categories:[]}} submit={async d=>{
         if(!d.export_only&&!ready&&!s.demo){say('Set up Google in Settings or select local export.',true);return}
         if(await act('channels',{...d,export_only:!!d.export_only},'Profile created'))setAdding(false);
       }}/>

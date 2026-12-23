@@ -5,6 +5,7 @@ import '@fontsource-variable/instrument-sans';
 import './styles.css';
 import { DeskContext, fetchState, post, type State } from './api.ts';
 import { Overview } from './pages/Overview.tsx';
+import {Formats} from './pages/Formats.tsx';
 import {Studio} from './pages/Studio.tsx';
 import { Channels } from './pages/Channels.tsx';
 import { Categories } from './pages/Categories.tsx';
@@ -16,9 +17,9 @@ import { Campaigns } from './pages/Campaigns.tsx';
 import { Money } from './pages/Money.tsx';
 import { Settings, missing } from './pages/Settings.tsx';
 
-const PAGES = { overview: ['Overview', Overview], channels: ['Channels', Channels], studio:['Studio',Studio], categories: ['Categories', Categories], queue: ['Queue', Queue], trends: ['Trends', Trends], clips: ['Clips', Clips], campaigns: ['Campaigns', Campaigns], money: ['Money', Money], learning: ['Learning', Learning], settings: ['Settings', Settings] } as const;
+const PAGES = { formats:['Format Lab',Formats], overview: ['Overview', Overview], channels: ['Channels', Channels], studio:['Studio',Studio], categories: ['Categories', Categories], queue: ['Queue', Queue], trends: ['Trends', Trends], clips: ['Clips', Clips], campaigns: ['Campaigns', Campaigns], money: ['Money', Money], learning: ['Learning', Learning], settings: ['Settings', Settings] } as const;
 type PageName = keyof typeof PAGES;
-const fromHash = (): PageName => { const h = location.hash.slice(1); return h in PAGES ? (h as PageName) : 'overview'; };
+const fromHash = (): PageName => { const h = location.hash.slice(1); return h in PAGES ? (h as PageName) : 'formats'; };
 
 function App() {
   const [s, setS] = useState<State | null>(null), [offline, setOffline] = useState(''), [page, setPage] = useState(fromHash), [toast, setToast] = useState<{ text: string; bad: boolean } | null>(null);
@@ -36,7 +37,7 @@ function App() {
   if (!desk || !s) return <p className="boot">{offline ? `Can't reach the app: ${offline}` : 'Starting up'}</p>;
   const Page = PAGES[page][1], waiting = s.videos.filter((v) => v.status === 'review').length;
   const due = (go: string) => s.todos.filter((t) => t.go === go).length, needs = missing(s), on = s.settings.autopilot;
-  const badge: Partial<Record<PageName, number>> = { queue: waiting, campaigns: due('campaigns'), clips: due('clips'), money: due('money'), channels: s.channels.filter((c) => c.problem).length };
+  const badge: Partial<Record<PageName, number>> = { formats:s.previews.filter(p=>p.status==='review'||p.status==='approved').length, queue: waiting, campaigns: due('campaigns'), clips: due('clips'), money: due('money'), channels: s.channels.filter((c) => c.problem).length };
   return <DeskContext.Provider value={desk}>
     <div className="shell">
       <nav className="rail" aria-label="Main">

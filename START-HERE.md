@@ -1,4 +1,4 @@
-# FactForge · Master Control 1.5.0
+# FactForge · Master Control 2.0.0
 
 ## Windows 11
 
@@ -26,3 +26,13 @@ An ambiguous upload stays on hold. Inspect YouTube Studio before closing the hol
 ## Gaming clips
 
 Create or edit a profile with niche **Gaming** and only **Clips** enabled. Keep Review and Local export only checked for the first test. Enable autopilot, open Clips and refresh the game chart. Add a creator source only with permission to edit and monetize its recordings. Supply a recording through the documented local intake, with the game name in the stream title. Clip selection uses the game priority and moment score. Steam rankings measure players on Steam, not viewers across all platforms; there is no automated acquisition of third-party footage.
+
+## Format Lab — preview-first Shorts
+
+1. Open Format Lab (the default page). Click Generate preview to render the original animated demonstration offline, without Google or Ollama. A preview is not a queued upload.
+2. For your real content, add an owned or commercially authorized video with license details. Pick a format, create the setup and payoff captions, or optionally describe the scene and draft captions using local Ollama. Source audio is muted by default to avoid unlicensed music. Inspect the result.
+3. With a free Google API key you can search recent YouTube video titles and view examples of recurring formats. Title matches do not establish the video's visual/audio style or future performance. Review examples manually. The local templates work without any API key.
+4. Approve or reject. Approval preserves the MP4 without creating a YouTube job. Select one linked channel, audience and visibility, then explicitly queue the upload. The default visibility is private. Enable the master autopilot switch and release timer to allow uploads. The Queue shows release status. Exact file duplicates cannot be assigned twice.
+5. The old trend/clip categories remain available; new dashboard channels start with no automatic production categories, so you can use them only as Format Lab destinations. Disable any existing automatic categories if you want preview-only production.
+
+Original demo visuals are deliberately simple. This version does not automatically obtain third-party clips, analyze their actual images/music, or invent footage from a live trend. Reuse format ideas while creating unique entertaining videos. YouTube can refuse monetization for repetitive or minimally altered clips even with permission.

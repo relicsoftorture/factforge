@@ -12,11 +12,12 @@ if (!['127.0.0.1', '::1', 'localhost'].includes(host) && !password) {
 const dataDir = resolve(process.env.DATA_DIR ?? 'data', demo ? 'demo' : 'live');
 mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 
-const { app, db, settings, engine } = await createApp({ dataDir, port, demo, password, publicUrl: process.env.PUBLIC_URL });
+const { app, db, settings, engine, previews } = await createApp({ dataDir, port, demo, password, publicUrl: process.env.PUBLIC_URL });
 await app.listen({ port, host });
 if (demo) { seedDemo(db, settings, Date.now()); void renderSamples(db, dataDir); }
 else {
   engine.recover();
+  previews.recover();
   engine.tick();
   setInterval(engine.tick, 60_000);
 }

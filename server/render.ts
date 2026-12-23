@@ -183,3 +183,54 @@ export function pickWindow(levels: number[], length: number, used: number[]): nu
   }
   return best;
 }
+
+/** Original block-world gag for offline preview. No third-party game graphics, dialogue or music. */
+async function originalScene(dir:string,seconds:number){
+  const boxes=[
+    'drawbox=x=0:y=350:w=540:h=610:color=0x456253:t=fill',
+    'drawbox=x=0:y=660:w=540:h=300:color=0x29433C:t=fill',
+    'drawbox=x=105:y=360:w=330:h=600:color=0x82929B:t=fill',
+    'drawbox=x=105:y=360:w=8:h=600:color=0xC5D6D9:t=fill',
+    'drawbox=x=427:y=360:w=8:h=600:color=0xC5D6D9:t=fill',
+    ...Array.from({length:5},(_,i)=>'drawbox=x=262:y='+String(410+i*105)+':w=16:h=52:color=0xD6E6DF:t=fill'),
+    'drawbox=x=20:y=210:w=100:h=180:color=0x536F8A:t=fill',
+    'drawbox=x=420:y=180:w=99:h=211:color=0x746B88:t=fill',
+    'drawbox=x=20:y=210:w=100:h=12:color=0xB6CFD7:t=fill',
+    'drawbox=x=420:y=180:w=99:h=12:color=0xD6B9DD:t=fill',
+    ...Array.from({length:3},(_,i)=>'drawbox=x=34:y='+String(238+45*i)+':w=72:h=21:color=0xC5E5FA:t=fill'),
+    ...Array.from({length:3},(_,i)=>'drawbox=x=435:y='+String(210+45*i)+':w=67:h=21:color=0xFFE0B1:t=fill'),
+    'drawbox=x=184:y=334:w=172:h=22:color=0x66E5AD:t=fill',
+    'drawbox=x=184:y=356:w=15:h=145:color=0x3D9D80:t=fill',
+    'drawbox=x=341:y=356:w=15:h=145:color=0x3D9D80:t=fill',
+    'drawbox=x=200:y=483:w=140:h=24:color=0x75EFB6:t=fill',
+    "drawbox=x=184:y=334:w=172:h=22:color=0xFF596B:t=fill:enable='gte(t,7)'",
+    "drawbox=x=200:y=483:w=140:h=24:color=0xFF596B:t=fill:enable='gte(t,7)'",
+  ];
+  const avatar='format=rgba,drawbox=x=25:y=2:w=42:h=42:color=0xFFD8B2:t=fill,drawbox=x=15:y=44:w=62:h=50:color=0x50B9FF:t=fill,drawbox=x=0:y=48:w=14:h=43:color=0xFFD8B2:t=fill,drawbox=x=78:y=48:w=14:h=43:color=0xFFD8B2:t=fill,drawbox=x=20:y=94:w=23:h=39:color=0x243D60:t=fill,drawbox=x=49:y=94:w=23:h=39:color=0x243D60:t=fill,drawbox=x=25:y=2:w=42:h=10:color=0x6B4638:t=fill,drawbox=x=35:y=19:w=5:h=7:color=0x213044:t=fill,drawbox=x=53:y=19:w=5:h=7:color=0x213044:t=fill,drawbox=x=43:y=30:w=7:h=3:color=0xB37765:t=fill,colorkey=0xFF00FF:0.12:0.0';
+  const sound="aevalsrc='0.11*sin(2*PI*440*t)*lt(mod(t,0.5),0.10)+0.21*sin(2*PI*180*t)*between(t,7,7.23)+0.15*sin(2*PI*660*t)*between(t,10,10.18)':s=44100";
+  await ffmpeg(['-f','lavfi','-i','color=c=0xB8D7E8:s=540x960:r=30','-f','lavfi','-i','color=c=0xFF00FF:s=92x136:r=30,format=rgba','-f','lavfi','-i',sound,
+    '-filter_complex',`[0:v]${boxes.join(',')}[world];[1:v]${avatar}[avatar];[world][avatar]overlay=x='224+5*sin(t*9)':y='if(lt(t,7),760-50*t,if(lt(t,7.35),410,760))-4*abs(sin(t*12))':shortest=1,setsar=1[v]`,
+    '-map','[v]','-map','2:a','-t',String(seconds),...VIDEO,...AUDIO,'original.mp4'],dir);
+}
+export async function renderFormat(o:{source?:string;start:number;length:number;hook:string;payoff:string;mute:boolean;out:string;workDir:string}){
+ await inScratch(resolve(o.workDir),async dir=>{
+   const duration=o.source?o.length:12;
+   if(!o.source)await originalScene(dir,duration);
+   const source=o.source?resolve(o.source):join(dir,'original.mp4'),info=await probe(source);
+   const middle=duration*(o.source?.length?0.65:7/12);
+   const body=[
+     `Dialogue: 0,${stamp(0)},${stamp(middle)},Top,,0,0,0,,{\\an8\\pos(540,175)}${safe(o.hook)}`,
+     `Dialogue: 1,${stamp(middle)},${stamp(duration)},Punch,,0,0,0,,{\\an8\\pos(540,175)\\fscx92\\fscy92\\t(0,150,\\fscx100\\fscy100)}${safe(o.payoff)}`,
+   ];
+   writeFileSync(join(dir,'format.ass'),script(1080,1920,[
+      'Style: Top,National Park ExtraBold,98,&H00FFFFFF,&H00131C28,&H00131C28,0,1,7,0,8,90,90,0',
+      'Style: Punch,National Park ExtraBold,105,&H0069E8FF,&H00131C28,&H00131C28,0,1,8,0,8,90,90,0',
+   ],body).replace('WrapStyle: 0','WrapStyle: 0'));
+   const sound=o.mute||!info.hasAudio;
+   // Original synthetic click bed when there is no licensed source audio.
+   const inputs=sound?['-f','lavfi','-i','aevalsrc=0.08*sin(2*PI*440*t)*lt(mod(t\\,0.5)\\,0.08):s=44100']:[];
+   await ffmpeg(['-ss',String(o.source?o.start:0),'-i',source,...inputs,'-t',String(duration),'-filter_complex',
+    '[0:v]split[a][b];[a]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,gblur=sigma=12,scale=1080:1920[bg];[b]scale=1080:1920:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,ass=format.ass:fontsdir=.[v]',
+    '-map','[v]','-map',sound?'1:a':'0:a',...VIDEO,...AUDIO,'-movflags','+faststart',resolve(o.out)],dir);
+ });
+}
