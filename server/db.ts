@@ -12,7 +12,7 @@ export interface VideoRow {
   visibility?: 'private'|'unlisted'|'public';
   kids?: number;
   id: number; channel_id: number; yt_video_id: string | null; status: VideoStatus; choices: string; explore: number; trend_id: number | null; campaign_id: number | null;
-  category: 'trends' | 'long' | 'clips' | 'campaigns' | 'other'; moment_id: number | null;
+  category: 'trends' | 'long' | 'clips' | 'campaigns' | 'memes' | 'screen' | 'other'; moment_id: number | null;
   /** For a long video: the Short that earned it, the affiliate offer it carries, and when you linked the two in YouTube Studio. */
   parent_id: number | null; offer_id: number | null; related_at: string | null;
   title: string; description: string; tags: string; script: string; file: string | null; synthetic: number; publish_at: string | null; published_at: string | null;
@@ -97,6 +97,7 @@ function upgrade(raw: DatabaseSync): void {
   raw.exec(`
     CREATE TABLE IF NOT EXISTS preview_assets(id INTEGER PRIMARY KEY,name TEXT NOT NULL,file TEXT NOT NULL,rights TEXT NOT NULL,duration REAL NOT NULL,created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS previews(id INTEGER PRIMARY KEY,format TEXT NOT NULL,asset_id INTEGER REFERENCES preview_assets(id),hook TEXT NOT NULL,payoff TEXT NOT NULL,title TEXT NOT NULL,length REAL NOT NULL,start REAL,mute INTEGER NOT NULL,status TEXT NOT NULL,note TEXT,digest TEXT,report TEXT,video_id INTEGER REFERENCES videos(id) ON DELETE SET NULL,created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS format_scans(query TEXT NOT NULL, observed TEXT NOT NULL, refs TEXT NOT NULL, PRIMARY KEY(query,observed));
     CREATE TABLE IF NOT EXISTS game_charts(appid INTEGER PRIMARY KEY,name TEXT NOT NULL,rank INTEGER NOT NULL,prior_rank INTEGER NOT NULL,peak INTEGER NOT NULL,score INTEGER NOT NULL,chart_at TEXT NOT NULL,checked_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS scripts(video INTEGER PRIMARY KEY REFERENCES videos(id) ON DELETE CASCADE, text TEXT);
     CREATE TABLE IF NOT EXISTS runs(name TEXT PRIMARY KEY, started TEXT, ended TEXT, error TEXT, enabled INTEGER DEFAULT 1, interval_ms INTEGER);
@@ -118,6 +119,9 @@ function upgrade(raw: DatabaseSync): void {
     UPDATE videos SET category = 'campaigns' WHERE campaign_id IS NOT NULL; UPDATE videos SET category = 'other' WHERE note = 'Posted outside this app'; COMMIT`);
   if (!has('channels', 'voice')) raw.exec("ALTER TABLE channels ADD COLUMN voice TEXT NOT NULL DEFAULT ''");
   if (!has('videos', 'parent_id')) raw.exec('BEGIN; ALTER TABLE videos ADD COLUMN parent_id INTEGER; ALTER TABLE videos ADD COLUMN offer_id INTEGER; ALTER TABLE videos ADD COLUMN related_at TEXT; COMMIT');
+  if (!has('previews','category')) raw.exec("ALTER TABLE previews ADD COLUMN category TEXT NOT NULL DEFAULT 'memes'");
+  if (!has('previews','moment_id')) raw.exec('ALTER TABLE previews ADD COLUMN moment_id INTEGER');
+  raw.exec("UPDATE videos SET category='memes' WHERE category='clips' AND id IN (SELECT video_id FROM previews WHERE category='memes')");
   raw.exec('CREATE INDEX IF NOT EXISTS videos_by_moment ON videos(moment_id)');
 }
 

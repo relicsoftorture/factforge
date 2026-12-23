@@ -29,4 +29,4 @@ export function Meter({ value, label, detail, color = 'var(--ink)' }: { value: n
   return <div className="meter"><div className="meter-text"><span>{label}</span><span>{detail}</span></div>
     <div className="meter-bar" role="progressbar" aria-label={label} aria-valuenow={Math.floor(value * 100)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${Math.max(value * 100, value > 0 ? 1.5 : 0)}%`, background: color }} /></div></div>;
 }
-export const channelLine = (c: Channel): string => (c.role === 'lab' ? 'Experiment lab' : c.niche || (c.categories.includes('trends') ? 'No niche yet' : c.categories.includes('clips') ? 'Clip channel' : 'Campaign channel'));
+export const channelLine = (c: Channel): string => (c.role === 'lab' ? 'Experiment lab' : c.niche || (c.categories.includes('trends') ? 'No niche yet' : c.categories.includes('clips') ? 'Clip channel' : c.categories.includes('memes') ? 'Meme channel' : c.categories.includes('screen') ? 'Screen commentary' : 'Campaign channel'));

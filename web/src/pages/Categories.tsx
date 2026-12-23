@@ -3,6 +3,8 @@ import { money, num, useDesk, type Category, type Channel } from '../api.ts';
 import { channelLine, Dot, Empty, Panel } from '../ui.tsx';
 
 export const CATEGORY: Record<Category, { name: string; what: string }> = {
+  memes: { name: 'Memes & formats', what: 'Original viral formats, reviewed in Format Lab' },
+  screen: { name: 'Screen commentary', what: 'Original commentary on authorized film/TV excerpts, reviewed in Format Lab' },
   trends: { name: 'Trends', what: 'Original videos on topics that are rising' },
   long: { name: 'Long videos', what: 'Nine minutes on a topic that won as a Short' },
   clips: { name: 'Streamer clips', what: 'Key moments from streams you may use' },
@@ -23,7 +25,7 @@ function Row({ c }: { c: Channel }) {
 export function Categories() {
   const { s } = useDesk(), mixed = s.channels.filter((c) => c.categories.includes('clips') && c.categories.includes('trends')), clipsOnly = s.channels.filter((c) => c.categories.includes('clips'));
   return <>
-    <header className="top"><h1>Categories</h1><p>Plug a channel into what it should make. With more than one, the app works out which category earns that channel more and leans toward it.</p></header>
+    <header className="top"><h1>Categories</h1><p>Plug a channel into what it should make. Original stories and campaigns can be scheduled here. Memes, screen commentary and new streamer previews use Format Lab for explicit destination selection.</p></header>
     {s.channels.length ? <Panel className="bay-panel"><div className="scroll"><table className="bay">
       <thead><tr><td />{KEYS.map((k) => <th key={k} scope="col">{CATEGORY[k].name}<small>{CATEGORY[k].what}</small></th>)}</tr></thead>
       <tbody>{s.channels.map((c) => <Row key={c.id} c={c} />)}</tbody>
@@ -31,6 +33,6 @@ export function Categories() {
         {[['Posts', num(r.posts)], ['Views', num(r.views)], ['Ads', money(r.ads)], ['Campaign pay', money(r.paid)], ['Per 1,000 views', r.views ? `$${r.perThousand.toFixed(2)}` : '']].map(([a, b]) => <Fragment key={a}><dt>{a}</dt><dd>{b || 'None yet'}</dd></Fragment>)}</dl></td>; })}</tr></tfoot>
     </table></div></Panel> : <Panel><Empty>No channels yet. <a href="#channels">Add your lab channel</a> first.</Empty></Panel>}
     {clipsOnly.length > 0 && <p className="notice"><b>Clip channels are often refused ads.</b> YouTube can turn down channels built on other people's footage, even with permission. Expect their money to come from paid campaigns.{mixed.length > 0 && ` ${mixed.map((c) => c.name).join(' and ')} ${mixed.length > 1 ? 'mix' : 'mixes'} clips with trends, which can put the whole channel's ads at risk.`}</p>}
-    <Panel title="How channels share the work"><ul className="playbook"><li>A channel with several categories posts at most one paid video in three.</li><li>Long videos come out about once a week per channel, and only on topics that already did well.</li><li>Every stream moment is used once, on one channel. Repeats across channels are what YouTube treats as spam.</li><li>Clips are only cut from streamers you have marked as allowed.</li></ul></Panel>
+    <Panel title="How channels share the work"><ul className="playbook"><li>A channel with several categories posts at most one paid video in three.</li><li>Long videos come out about once a week per channel, and only on topics that already did well.</li><li>Each rendered stream moment is reserved across accounts. Repeats across channels are what YouTube treats as spam.</li><li>Clips are only cut from streamers you have marked as allowed.</li></ul></Panel>
   </>;
 }

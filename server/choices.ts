@@ -34,7 +34,7 @@ export const CLIP_CHOICES = {
 export const CLIP_DIMENSIONS = Object.keys(CLIP_CHOICES) as (keyof typeof CLIP_CHOICES)[];
 export const clipArms = (d: keyof typeof CLIP_CHOICES): string[] => Object.keys(CLIP_CHOICES[d]);
 
-export const CATEGORIES = ['trends', 'long', 'clips', 'campaigns'] as const;
+export const CATEGORIES = ['trends', 'memes', 'clips', 'screen', 'campaigns', 'long'] as const;
 export type Category = (typeof CATEGORIES)[number];
 export const categoriesOf = (c: { categories: string }): Category[] => JSON.parse(c.categories) as Category[];
 

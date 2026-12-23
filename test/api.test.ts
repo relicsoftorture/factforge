@@ -117,7 +117,7 @@ test('the stream, its moments and every category reach the screen without transc
   t.db.insert('moments', { vod_id: t.vod, start: 5, peak: 9, end: 30, score: 3, signals: '["comments"]', words: '[{"text":"hiddenword"}]', created_at: 'x' });
   const r = await t.app.inject({ url: '/api/state', headers: H }), s = r.json();
   assert.equal(s.vods[0].moments.length, 1); assert.equal(s.vods[0].source, 'Big'); assert.ok(!/hidden/.test(r.body)); assert.equal(s.settings.googleApiKey, true);
-  assert.deepEqual(s.categories.map((c: { key: string }) => c.key), ['trends', 'long', 'clips', 'campaigns']);
+  assert.deepEqual(s.categories.map((c: { key: string }) => c.key), ['trends', 'memes', 'clips', 'screen', 'campaigns', 'long']);
 });
 test('a person can keep, skip and retime a moment, and permission is off until given', async () => {
   const t = await withStream(), m = t.db.insert('moments', { vod_id: t.vod, start: 5, peak: 9, end: 30, score: 3, created_at: 'x' });

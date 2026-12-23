@@ -20,7 +20,7 @@ import { buildState } from './state.ts';
 import { INCOME_KEYS } from './earning.ts';
 import { VOICES } from './speech.ts';
 import { createPreviews,previewInput,releaseInput } from './preview.ts';
-import {searchFormats,formats,recipe} from './formats.ts';
+import {scanFormats,formats,recipe} from './formats.ts';
 import { editor } from './studio.ts';
 import { probe } from './render.ts';
 
@@ -39,7 +39,13 @@ export async function createApp(o: { dataDir: string; port: number; demo: boolea
   const saveTokens = (id: number) => (t: Tokens) => db.update('channels', id, { tokens: settings.encrypt(JSON.stringify(t)) });
   const local = createOllama({ url: () => settings.get().ollamaUrl, model: () => settings.get().localModel || pickModel() });
   const engine = createEngine({
-    local, studio:editor(local), facts: createFacts(), db, settings, dataDir: o.dataDir, now: Date.now, rng: Math.random,
+    local, studio:editor(local), previewClip:async()=>{
+      if(db.get("SELECT id FROM previews WHERE status IN ('queued','rendering','review','approved','failed') AND category='clips'"))return;
+      if(db.get("SELECT id FROM previews WHERE status IN ('queued','rendering')"))return;
+      let id:number;
+      try{id=previews.enqueueMoment();}catch(e){if((e as Error).message.startsWith('No eligible'))return;throw e;}
+      await previews.render(id);
+    }, facts: createFacts(), db, settings, dataDir: o.dataDir, now: Date.now, rng: Math.random,
     session: (c) => yt.session(JSON.parse(settings.decrypt(c.tokens!)), (t) => {
       const encrypted=settings.encrypt(JSON.stringify(t));
       const result=db.run('UPDATE channels SET tokens=? WHERE id=? AND tokens=? AND yt_id=?',encrypted,c.id,c.tokens!,c.yt_id);
@@ -89,7 +95,11 @@ export async function createApp(o: { dataDir: string; port: number; demo: boolea
 
   app.post('/api/format/search',async req=>{
     live();const {query}=z.strictObject({query:z.string().trim().min(3).max(120)}).parse(req.body);
-    return {results:await plain(searchFormats(settings.get().googleApiKey,query))};
+    return await plain(scanFormats(db,settings.get().googleApiKey,query));
+  });
+  app.post('/api/format/moment',async req=>{
+    live();const {moment}=z.strictObject({moment:z.number().int().positive().optional()}).parse(req.body);
+    const id=previews.enqueueMoment(moment);void previews.render(id);return {id};
   });
   app.post('/api/format/copy',async req=>{
     live();const {format,scene}=z.strictObject({format:recipe,scene:z.string().trim().min(12).max(1000)}).parse(req.body);
@@ -133,7 +143,7 @@ export async function createApp(o: { dataDir: string; port: number; demo: boolea
 
   app.post('/api/run/:job', async (req) => {
     live();
-    const { job } = z.object({ job: z.enum(['sync', 'trends', 'games', 'plan', 'reflect', 'watch', 'folder','produce','publish','local','tidy','dig']) }).parse(req.params);
+    const { job } = z.object({ job: z.enum(['sync', 'trends', 'radar', 'clip_preview', 'games', 'plan', 'reflect', 'watch', 'folder','produce','publish','local','tidy','dig']) }).parse(req.params);
     if (!['sync', 'watch', 'folder','produce','publish','local','tidy','dig'].includes(job) && !settings.get().autopilot) throw new Refusal(409, 'Turn autopilot on first.');
     if(!engine.enabled(job)) throw new Refusal(409,'Enable this automation first.');
     if (engine.running.has(job)) throw new Refusal(409, 'That is already running.');
@@ -291,6 +301,7 @@ export async function createApp(o: { dataDir: string; port: number; demo: boolea
   app.post('/api/vods/:id/stamps', async (req) => { const v = vodOf(req.params), { text } = z.strictObject({ text: z.string().max(20_000) }).parse(req.body); return plain(engine.vods.stamps({ url: v.url ?? '', text })); });
   app.post('/api/moments/:id', (req) => {
     const m = need(db.get<MomentRow>('SELECT * FROM moments WHERE id = ?', Id.parse(req.params).id));
+    if(db.get('SELECT id FROM videos WHERE moment_id=?',m.id)||db.get("SELECT id FROM previews WHERE moment_id=? AND status!='rejected'",m.id))throw new Refusal(409,'This moment is reserved by a video or preview. Reject the unassigned preview before changing the cut.');
     const p = z.strictObject({ status: z.enum(['picked', 'skipped']), start: z.number().min(0), end: z.number().min(0) }).partial().parse(req.body);
     const start = p.start ?? m.start, end = p.end ?? m.end;
     if (end - start < 8 || end - start > 59) throw new Refusal(400, 'A clip must be between 8 and 59 seconds long.');

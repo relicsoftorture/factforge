@@ -20,7 +20,7 @@ test('Steam rankings exclude non-games, rank demand and movement, match aliases 
  db.close();
 });
 
-test('Gaming profile only schedules a ranked, unused moment from an authorized recording',async()=>{
+test('Clip quality takes priority over game ranking, and permission is required',async()=>{
  const {createApp}=await import('../server/app.ts'),{mkdtempSync}=await import('node:fs'),{tmpdir}=await import('node:os'),{join}=await import('node:path');
  const a=await createApp({dataDir:mkdtempSync(join(tmpdir(),'mc-games-')),port:4600,demo:false});
  try{
@@ -33,11 +33,11 @@ test('Gaming profile only schedules a ranked, unused moment from an authorized r
    const vod=db.insert('vods',{source_id:id,ext_id:title,title,created_at:at,published_at:at,dug_at:at,file:'fixture.mp4',seconds:120});
    return db.insert('moments',{vod_id:vod,start:0,peak:5,end:20,score,status:'picked',created_at:at});
   };
-  moment('CS2 unauthorized',0,200);moment('Celebrity news',1,300);
+  moment('CS2 unauthorized',0,200);moment('Celebrity news',0,300);
   const best=moment('CS2 authorized',1,10),second=moment('Dota 2 authorized',1,50);
   const c=db.get<any>('SELECT * FROM channels WHERE id=?',channel);
-  assert.equal(a.engine.vods.pick(c,[],{})?.id,best);
-  db.insert('videos',{channel_id:channel,moment_id:best,status:'planned',created_at:at});
   assert.equal(a.engine.vods.pick(c,[],{})?.id,second);
+  db.insert('videos',{channel_id:channel,moment_id:second,status:'planned',created_at:at});
+  assert.equal(a.engine.vods.pick(c,[],{})?.id,best);
  }finally{await a.app.close();a.db.close();}
 });

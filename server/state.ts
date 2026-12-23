@@ -6,6 +6,7 @@ import type { Engine } from './engine.ts';
 import { armsOf, CATEGORIES, categoriesOf, clipArms, CLIP_DIMENSIONS, DIMENSIONS } from './choices.ts';
 import { evidence, posterior, verdict } from './learner.ts';
 import {previewRows,previewAssets} from './preview.ts';
+import {radar} from './formats.ts';
 import {games} from './games.ts';
 import { INCOME, moves, rate } from './earning.ts';
 import { MODEL_SIZE, type Ollama } from './ollama.ts';
@@ -63,7 +64,7 @@ export function buildState({ db, settings, engine, local, demo, redirect, dataDi
   const sources = db.all<SourceRow & { clips: number; views: number; ads: number; paid: number }>(`SELECT s.*, COUNT(x.id) clips, COALESCE(SUM(x.views), 0) views, COALESCE(SUM(x.revenue), 0) ads, COALESCE(SUM((SELECT payout FROM submissions b WHERE b.video_id = x.id AND b.status = 'paid')), 0) paid
     FROM sources s LEFT JOIN vods v ON v.source_id = s.id LEFT JOIN moments m ON m.vod_id = v.id LEFT JOIN videos x ON x.moment_id = m.id AND x.status = 'published' WHERE s.kind != 'campaign' GROUP BY s.id ORDER BY s.active DESC, s.id`);
   const momentRows = db.all<Omit<MomentRow, 'words'> & { video: string | null; heard: number }>(`SELECT m.id, m.vod_id, m.start, m.peak, m."end", m.score, m.signals, m.note, m.title, m.status, m.created_at, m.words IS NOT NULL heard,
-    (SELECT status FROM videos x WHERE x.moment_id = m.id ORDER BY x.id DESC LIMIT 1) video FROM moments m WHERE m.vod_id IN (SELECT id FROM vods ORDER BY published_at DESC LIMIT 40) ORDER BY m.start`);
+    COALESCE((SELECT status FROM videos x WHERE x.moment_id = m.id ORDER BY x.id DESC LIMIT 1),(SELECT 'preview: '||p.status FROM previews p WHERE p.moment_id=m.id AND p.status!='rejected' ORDER BY p.id DESC LIMIT 1)) video FROM moments m WHERE m.vod_id IN (SELECT id FROM vods ORDER BY published_at DESC LIMIT 40) ORDER BY m.start`);
   const vods = db.all<VodRow & { source: string; kind: SourceRow['kind']; allowed: number }>('SELECT v.*, s.name source, s.kind, s.allowed FROM vods v JOIN sources s ON s.id = v.source_id ORDER BY v.published_at DESC LIMIT 40')
     .map(({ file, ...v }) => ({ ...v, has_file: Boolean(file), playable: /\.(mp4|webm|m4v|mov)$/i.test(file ?? '') && existsSync(join(dataDir, file!)), moments: momentRows.filter((m) => m.vod_id === v.id).map((m) => ({ ...m, signals: JSON.parse(m.signals) as string[] })) }));
   const freeDisk = (() => { try { const f = statfsSync(dataDir); return f.bavail * f.bsize; } catch { return null; } })();
@@ -118,7 +119,7 @@ export function buildState({ db, settings, engine, local, demo, redirect, dataDi
 
   const sum = (from: number, to: number) => daily.slice(from, to).reduce((n, d) => ({ views: n.views + d.views, revenue: n.revenue + d.revenue }), { views: 0, revenue: 0 });
   return {
-    now: new Date(now).toISOString(), demo, redirect, settings: s, channels, daily, videos, trends, previews:previewRows(db), previewAssets:previewAssets(db), games:games(db,now), campaigns, submissions, todos, categories, sources, vods, looseFiles: engine.vods.looseFiles(), recordingsFolder: engine.vods.folderPath, freeDisk,
+    now: new Date(now).toISOString(), demo, redirect, settings: s, channels, daily, videos, trends, previews:previewRows(db), previewAssets:previewAssets(db), radar:radar(db,now), games:games(db,now), campaigns, submissions, todos, categories, sources, vods, looseFiles: engine.vods.looseFiles(), recordingsFolder: engine.vods.folderPath, freeDisk,
     learning: { dimensions, samples: outcomes.length, playbook: s.playbook, clips: { dimensions: clipDimensions, samples: clipOutcomes.length } },
     totals: {
       ads: rows.reduce((n, c) => n + c.revenue_total, 0), last30: sum(60, 90), prior30: sum(30, 60),

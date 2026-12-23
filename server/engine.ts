@@ -16,10 +16,12 @@ import { channelPosterior, choose, evidence, lifts, videoValue, type Outcome } f
 import { tooSimilar } from './similarity.ts';
 import { dueAt, evaluate, parseCampaigns } from './campaigns.ts';
 
+import {scanFormats,nextRadarQuery} from './formats.ts';
 import {refreshGames,gamingNiche} from './games.ts';
 import {quality,editor,discover,digest,fitsNiche} from './studio.ts';
 export interface EngineDeps {
   studio?:ReturnType<typeof editor>;
+  previewClip?:()=>Promise<void>;
   db: Db; settings: SettingsStore; dataDir: string; now: () => number; rng: () => number;
   session: (c: ChannelRow) => Pick<Session, 'channel' | 'totals' | 'daily' | 'videoReports' | 'uploads' | 'stats' | 'searchShorts' | 'upload' | 'thumbnail'>;
   writer: Writer; local: Pick<Ollama, 'check' | 'status'>; facts: (names: string[], deep?: boolean) => Promise<Fact[]>; media: Media; finder: Finder; notify: (message: string) => Promise<void>;
@@ -243,7 +245,7 @@ export function createEngine(d: EngineDeps) {
       if (camp) { const moment = vods.pick(c, clips, { campaign: camp.id }); return { category: 'campaigns', title: moment?.title || camp.name, campaign: camp.id, ...(moment ? { moment } : {}) }; }
     }
     if (connected.includes('trends')) { const trend = pickTrend(c); if (trend) ideas.push({ category: 'trends', title: trend.topic, trend }); }
-    if (connected.includes('clips')) {
+    if (connected.includes('clips')&&!d.previewClip) {
       const moment = vods.pick(c, clips, { unpaidOnly: paidRecently });
       if (moment) ideas.push({ category: 'clips', title: moment.title || moment.note || `${moment.source_name} clip`, moment, ...(moment.campaign_id ? { campaign: moment.campaign_id } : {}) });
     }
@@ -337,7 +339,7 @@ export function createEngine(d: EngineDeps) {
         if(db.get('SELECT video FROM audit WHERE digest=? AND video!=?',qc.hash,v.id))throw Error('This exact video already exists');
         db.run('INSERT INTO audit(video,digest,report) VALUES(?,?,?) ON CONFLICT(video) DO UPDATE SET digest=excluded.digest,report=excluded.report',v.id,qc.hash,JSON.stringify(report));
       }
-      const check = !settings.get().autopilot || channel(c.id).mode!=='autopilot' || !!(d.studio && v.category==='trends' && (!settings.get().autoShorts || usesClaude(settings.get()) || !!db.get('SELECT trend FROM research WHERE trend=?',v.trend_id) || db.get<VideoRow>('SELECT local_only FROM videos WHERE id=?',v.id)?.local_only)) || !!qc?.warnings.length || !!v.local_only || !!c.export_only || c.mode === 'review' || (v.category === 'long' && settings.get().reviewLong);
+      const check = v.category==='clips' || !settings.get().autopilot || channel(c.id).mode!=='autopilot' || !!(d.studio && v.category==='trends' && (!settings.get().autoShorts || usesClaude(settings.get()) || !!db.get('SELECT trend FROM research WHERE trend=?',v.trend_id) || db.get<VideoRow>('SELECT local_only FROM videos WHERE id=?',v.id)?.local_only)) || !!qc?.warnings.length || !!v.local_only || !!c.export_only || c.mode === 'review' || (v.category === 'long' && settings.get().reviewLong);
       db.update('videos', v.id, { ...made, file, status: check ? 'review' : 'ready' });
       waitingFor = '';
       log('info', `${check ? 'Ready for your review' : 'Finished'}: ${made.title}`, c.id);
@@ -551,6 +553,7 @@ export function createEngine(d: EngineDeps) {
   function tidy(): void {
     const old = iso(d.now() - 7 * DAY);
     vods.forget();
+    db.run('DELETE FROM format_scans WHERE observed < ?',iso(d.now()-7*DAY));
     db.run("UPDATE trends SET examples = '[]', views_per_hour = 0 WHERE last_seen < ?", iso(d.now() - 30 * DAY));
     for (const v of db.all<VideoRow>("SELECT * FROM videos WHERE file IS NOT NULL AND ((status = 'published' AND published_at < ?) OR (status IN ('rejected','failed') AND created_at < ?))", old, old)) {
       rmSync(v.file!, { force: true }); rmSync(v.file!.replace(/\.mp4$/, '.jpg'), { force: true });
@@ -562,6 +565,8 @@ export function createEngine(d: EngineDeps) {
 
   const jobs: Record<string, { every: number; run: () => Promise<unknown> }> = {
     sync: { every: 3 * HOUR, run: async () => { await sync(); learn(); } },
+    clip_preview: { every:HOUR/2,run:async()=>{if(settings.get().autopilot&&d.previewClip&&active().some(c=>categoriesOf(c).includes('clips')))await d.previewClip();} },
+    radar: { every:6*HOUR, run:async()=>{if(settings.get().autopilot&&settings.get().googleApiKey)await scanFormats(db,settings.get().googleApiKey,nextRadarQuery(db),d.now());} },
     games: { every: 6 * HOUR, run: async () => { if(d.studio && settings.get().autopilot && active().some(c=>categoriesOf(c).includes('clips')&&gamingNiche(c.niche))) { await refreshGames(db,d.now()); if(enabled('plan'))await plan(); } } },
     trends: { every: 6 * HOUR, run: async () => { if (settings.get().autopilot) { await findTrends(); if(enabled("plan"))await plan(); } } },
     reflect: { every: DAY, run: async () => { if (settings.get().autopilot) await reflect(); } },
@@ -584,7 +589,7 @@ export function createEngine(d: EngineDeps) {
   const enabled=(name:string)=>db.get<Run>('SELECT enabled FROM runs WHERE name=?',name)?.enabled!==0;
   async function runJob(name:string):Promise<void>{
     if(!Object.hasOwn(jobs,name)||running.has(name)||!enabled(name))return;
-    if(['produce','dig'].includes(name)&&(running.has('produce')||running.has('dig')))return;
+    if(['produce','dig','clip_preview'].includes(name)&&['produce','dig','clip_preview'].some(j=>running.has(j)))return;
     running.add(name);
     db.run('INSERT INTO runs(name,started) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET started=excluded.started, ended=NULL,error=NULL',name,iso());
     let error:string|null=null;

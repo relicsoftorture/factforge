@@ -30,3 +30,11 @@ The original Node, Fastify, React and SQLite app remains in place. The archive i
 - Reference discovery uses official YouTube search and classifies title patterns. Requires an API key; no media is downloaded and no exact audio or visual analysis is claimed.
 - Approve/reject before assignment; explicit destination, visibility and audience, SHA-256 integrity and duplicate checks, separate queue entry only after approval. Rejection never generates an upload.
 - New channel profiles have no automatic categories enabled. Existing profiles preserve their categories.
+
+## 2.1.0 — Format Radar and streamer previews
+
+- Scheduled recent-reference radar plus manual keyword searches, cached raw observations and seven-day expiry. The title clusters are leads, not verified trend rankings. No derived velocity score is added.
+- Memes and authorized screen commentary have independent categories; previous Format Lab uploads are migrated from clips to memes.
+- The highest-scoring permitted stream moment is selected across creators. New automatic streamer jobs generate unassigned previews (one pending at a time); manual previews are also available. Existing campaign jobs remain separate. Existing queued clips require review when rendered.
+- Preview assignment rechecks rights and overlap, preserves creator credit, and stays private by default. Local recordings are required. No external video capture or new paid services.
+- See [the production roadmap](docs/production-roadmap.md) for further milestones, limitations and validation goals.

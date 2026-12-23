@@ -6,12 +6,12 @@ if errorlevel 1 (
  echo Install Node.js 24 LTS from https://nodejs.org/ and reopen Start.cmd
  goto fail
 )
-if not exist "node_modules\.installed-2.0.0" (
+if not exist "node_modules\.installed-2.1.0" (
  call npm ci --include=optional --no-audit --no-fund
  if errorlevel 1 goto fail
  node -e "require.resolve('kokoro-js'); require.resolve('@huggingface/transformers')"
  if errorlevel 1 goto fail
- echo OK>node_modules\.installed-2.0.0
+ echo OK>node_modules\.installed-2.1.0
 )
 node scripts/preflight.mjs
 if errorlevel 1 goto fail

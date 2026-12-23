@@ -1,4 +1,4 @@
-# FactForge · Master Control 2.0.0
+# FactForge · Master Control 2.1.0
 
 ## Windows 11
 
@@ -33,6 +33,9 @@ Create or edit a profile with niche **Gaming** and only **Clips** enabled. Keep 
 2. For your real content, add an owned or commercially authorized video with license details. Pick a format, create the setup and payoff captions, or optionally describe the scene and draft captions using local Ollama. Source audio is muted by default to avoid unlicensed music. Inspect the result.
 3. With a free Google API key you can search recent YouTube video titles and view examples of recurring formats. Title matches do not establish the video's visual/audio style or future performance. Review examples manually. The local templates work without any API key.
 4. Approve or reject. Approval preserves the MP4 without creating a YouTube job. Select one linked channel, audience and visibility, then explicitly queue the upload. The default visibility is private. Enable the master autopilot switch and release timer to allow uploads. The Queue shows release status. Exact file duplicates cannot be assigned twice.
-5. The old trend/clip categories remain available; new dashboard channels start with no automatic production categories, so you can use them only as Format Lab destinations. Disable any existing automatic categories if you want preview-only production.
+5. Use Clips to follow Twitch/YouTube creators and add permitted recordings to the watched folder. After a recording is evaluated, click Generate best streamer clip in Format Lab or generate a specific moment in Clips. With autopilot and a Clips profile enabled, the worker creates one unassigned streamer preview at a time; it does not select a destination for you.
+6. Radar automatically rotates recent title searches with autopilot and a Google API key. Stored counts and previous observations are raw public data, not a prediction of virality. Use manual search for a particular meme.
+7. For licensed film/TV commentary select Screen commentary in Format Lab; add your permitted footage and original analysis. Reused content can still be ineligible for monetization.
+8. New dashboard channels start with no automatic production categories. Disable Trends, Campaigns and Long videos if you want only the preview workflow.
 
 Original demo visuals are deliberately simple. This version does not automatically obtain third-party clips, analyze their actual images/music, or invent footage from a live trend. Reuse format ideas while creating unique entertaining videos. YouTube can refuse monetization for repetitive or minimally altered clips even with permission.

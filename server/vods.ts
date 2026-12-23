@@ -1,5 +1,4 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
-import {games,gamingNiche,matchGame} from './games.ts';
 import { NotReady } from './ollama.ts';
 import { join } from 'node:path';
 import type { CampaignRow, ChannelRow, Db, MomentRow, SourceRow, VodRow } from './db.ts';
@@ -14,6 +13,8 @@ const VIDEO_FILE = /\.(mp4|mov|mkv|webm|m4v)$/i, SETTLED_MS = 60_000, LISTEN_MAR
 /** Clips from a streamer need permission. If that came with a campaign, it lasts as long as the campaign. */
 const USABLE = `s.allowed = 1 AND v.file IS NOT NULL AND (s.campaign_id IS NULL OR EXISTS (SELECT 1 FROM campaigns c WHERE c.id = s.campaign_id AND c.status = 'accepted' AND c.joined = 1))`;
 const UNUSED = 'NOT EXISTS (SELECT 1 FROM videos x WHERE x.moment_id = m.id)';
+const UNRESERVED = `NOT EXISTS (SELECT 1 FROM moments old JOIN videos x ON x.moment_id=old.id WHERE old.vod_id=m.vod_id AND old.start<m.end AND old.end>m.start)
+ AND NOT EXISTS (SELECT 1 FROM moments old JOIN previews p ON p.moment_id=old.id WHERE old.vod_id=m.vod_id AND old.start<m.end AND old.end>m.start AND p.status!='rejected')`;
 
 export interface VodDeps {
   db: Db; dataDir: string; now: () => number; rng: () => number; finder: Finder; media: Media; writer: Writer;
@@ -45,6 +46,7 @@ export function createVods(d: VodDeps) {
   function change(id: number, p: { allowed?: boolean; note?: string; campaign_id?: number | null; active?: boolean }): void {
     db.transaction(() => {
       db.update('sources', id, { ...(p.allowed === undefined ? {} : { allowed: p.allowed ? 1 : 0 }), ...(p.active === undefined ? {} : { active: p.active ? 1 : 0 }), ...(p.note === undefined ? {} : { note: p.note }), ...(p.campaign_id === undefined ? {} : { campaign_id: p.campaign_id }) });
+      if(p.allowed===false)db.run("UPDATE previews SET status='rejected',note='Source permission withdrawn' WHERE status IN ('queued','rendering','review','approved','failed') AND moment_id IN (SELECT m.id FROM moments m JOIN vods v ON v.id=m.vod_id WHERE v.source_id=?)",id);
       if (p.allowed === false) db.run(`UPDATE videos SET status = 'rejected' WHERE status IN ('planned','working','review','ready','failed') AND moment_id IN (SELECT m.id FROM moments m JOIN vods v ON v.id = m.vod_id WHERE v.source_id = ?)`, id);
     });
   }
@@ -80,7 +82,7 @@ export function createVods(d: VodDeps) {
 
   function replaceMoments(vodId: number, rows: { start: number; peak: number; end: number; score: number; signals: string[]; note: string; status: MomentRow['status']; title?: string; words?: Word[] | null }[]): void {
     db.transaction(() => {
-      db.run(`DELETE FROM moments AS m WHERE vod_id = ? AND ${UNUSED}`, vodId);
+      db.run(`DELETE FROM moments AS m WHERE vod_id = ? AND ${UNUSED} AND NOT EXISTS(SELECT 1 FROM previews p WHERE p.moment_id=m.id AND p.status!='rejected')`, vodId);
       const used = db.all<MomentRow>('SELECT * FROM moments WHERE vod_id = ?', vodId);
       for (const r of rows) {
         if (used.some((u) => u.start < r.end && u.end > r.start)) continue;
@@ -230,18 +232,15 @@ export function createVods(d: VodDeps) {
 
   function pick(c: ChannelRow, history: (Outcome & { lift: number })[], o: { campaign?: number; unpaidOnly?: boolean }): PickedMoment | null {
     const rows = db.all<PickedMoment>(`SELECT m.*, s.id source_id, s.name source_name, s.kind, s.campaign_id, v.url, v.file, v.seconds FROM moments m JOIN vods v ON v.id = m.vod_id JOIN sources s ON s.id = v.source_id
-      WHERE m.status = 'picked' AND v.dug_at IS NOT NULL AND ${USABLE} AND ${UNUSED} AND ${o.campaign ? `s.kind = 'campaign' AND s.campaign_id = ${Number(o.campaign)}` : `s.kind != 'campaign'${o.unpaidOnly ? ' AND s.campaign_id IS NULL' : ''}`}
+      WHERE m.status = 'picked' AND v.dug_at IS NOT NULL AND ${USABLE} AND ${UNRESERVED} AND ${o.campaign ? `s.kind = 'campaign' AND s.campaign_id = ${Number(o.campaign)}` : `s.kind != 'campaign'${o.unpaidOnly ? ' AND s.campaign_id IS NULL' : ''}`}
       ORDER BY m.score DESC, v.published_at DESC`);
-    if(!o.campaign&&gamingNiche(c.niche)){
-      const ranking=games(db,d.now());
-      const matched=rows.map(r=>({r,g:matchGame(ranking,vodRow(r.vod_id).title)})).filter(x=>x.g);
-      // Select from the highest-ranked games with eligible and unused moments.
-      return matched.sort((a,b)=>b.g!.score-a.g!.score||b.r.score-a.r.score)[0]?.r??null;
-    }
-    const names = [...new Set(rows.map((r) => r.source_name))];
-    if (!names.length) return null;
-    const name = names.length === 1 ? names[0] : choose(channelPosterior(evidence(history, 'source'), c.id, names), { role: c.role, rng: d.rng }).arm;
-    return rows.find((r) => r.source_name === name)!;
+    if(!rows.length)return null;
+    // The strongest evaluated moment wins, regardless of which game or creator is trending.
+    // Learned creator preference breaks exact score ties only.
+    const best=rows.filter(m=>m.score===rows[0].score);
+    const names=[...new Set(best.map(m=>m.source_name))];
+    const name=names.length===1?names[0]:choose(channelPosterior(evidence(history,'source'),c.id,names),{role:c.role,rng:d.rng}).arm;
+    return best.find(m=>m.source_name===name)!;
   }
   const moment = (id: number) => db.get<PickedMoment>('SELECT m.*, s.id source_id, s.name source_name, s.kind, s.campaign_id, v.url, v.file, v.seconds FROM moments m JOIN vods v ON v.id = m.vod_id JOIN sources s ON s.id = v.source_id WHERE m.id = ? AND '+USABLE, id);
   const streamTitle = (vodId: number) => vodRow(vodId).title;
