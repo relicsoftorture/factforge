@@ -100,3 +100,36 @@ test('a long video is wide, has a card and start time for each chapter, and a th
   assert.equal(made.starts[0], 0); assert.ok(Math.abs(made.starts[1] - 12.3) < 0.6); assert.ok(Math.abs(made.starts[2] - 24.6) < 0.9);
   const t = await probe(out.replace('.mp4', '.jpg')).catch(() => null); assert.deepEqual([t?.width, t?.height], [1280, 720]);
 });
+
+test('linking ignores stale callbacks after replacement or another sign-in',async()=>{
+ const t=await linking('UC1');
+ const add=()=>t.app.inject({method:'POST',url:'/api/channels',headers:J,payload:{name:'First'}});
+ await add();
+ const old=await t.start(1),next=await t.start(1);
+ assert.equal((await t.back(old)).statusCode,400);
+ await t.app.inject({method:'POST',url:'/api/channels/1/remove',headers:J,payload:{}});
+ await add();
+ assert.equal((await t.back(next)).statusCode,400);
+ assert.equal(t.db.get<{tokens:string|null}>('select tokens from channels')?.tokens,null);
+ await t.app.close();t.db.close();
+});
+
+test('connection check reads identity and analytics, rejects mismatches and unlink holds queued uploads',async()=>{
+ const t=await linking('UC1');
+ const post=(path:string)=>t.app.inject({method:'POST',url:'/api/channels/1/'+path,headers:J,payload:{}});
+ const id=t.db.insert('channels',{name:'My lab',yt_id:'UC1',tokens:t.settings.encrypt(JSON.stringify({access:'test',expires:Date.now()+3600000,refresh:'x'})),created_at:'x'});
+ const urls:string[]=[];const mock=globalThis.fetch;
+ globalThis.fetch=async (url,options)=>{urls.push(String(url));assert.equal(options?.method??'GET','GET');return mock(url,options)};
+ const ok=await post('check');assert.equal(ok.statusCode,200);assert.equal(ok.json().id,'UC1');assert.equal(urls.length,3);
+ assert.ok(!ok.body.includes('test'));assert.ok(urls.every(u=>!u.includes('/upload')));
+ t.db.update('channels',id,{yt_id:'UC2'});assert.equal((await post('check')).statusCode,409);
+ const v=t.db.insert('videos',{channel_id:id,status:'ready',visibility:'public',created_at:'x'});
+ t.db.insert('video_observations',{video:v,owner:'UC1',hours:72,engaged:50,observed:'x'});
+ const pending=await t.start(id);
+ assert.equal((await post('unlink')).statusCode,200);assert.equal((await t.back(pending)).statusCode,400);
+ assert.equal((await post('check')).statusCode,409);
+ assert.equal(t.db.get<{status:string}>('select status from videos')?.status,'review');
+ assert.equal(t.db.get<{visibility:string}>('select visibility from videos')?.visibility,'private');
+ assert.equal(t.db.all('select * from video_observations').length,0);
+ await t.app.close();t.db.close();
+});

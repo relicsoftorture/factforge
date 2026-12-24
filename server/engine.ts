@@ -57,8 +57,12 @@ export function createEngine(d: EngineDeps) {
   const active = () => db.all<ChannelRow>('SELECT * FROM channels WHERE tokens IS NOT NULL OR export_only=1 ORDER BY id').filter((c) => c.mode !== 'paused' && !c.problem);
   const channel = (id: number) => db.get<ChannelRow>('SELECT * FROM channels WHERE id = ?', id)!;
 
+  function stillLinked(c:ChannelRow){
+    const current=channel(c.id);
+    return !!current&&!!current.tokens&&current.tokens===c.tokens&&current.yt_id===c.yt_id;
+  }
   async function needsReconnect(c: ChannelRow): Promise<void> {
-    if (c.problem) return;
+    if (c.problem||!stillLinked(c)) return;
     db.update('channels', c.id, { problem: 'Google access ended. Reconnect this channel.' });
     await alert(`${c.name} lost access to Google and has stopped. Reconnect it in Channels.`, c.id);
   }
@@ -86,6 +90,7 @@ export function createEngine(d: EngineDeps) {
       .map((v) => v.yt_video_id).filter((id) => !listed.has(id)).slice(0, 50);
     if (older.length) uploads.push(...await yt.stats(older.join(',')));
 
+    if(!stillLinked(c))return;
     db.transaction(() => {
       for (const r of daily.rows) {
         // Revenue arrives days late and can read zero first, so a zero never replaces an amount we already have.

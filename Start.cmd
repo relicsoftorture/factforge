@@ -15,9 +15,11 @@ if not exist "node_modules\.installed-2.1.0" (
 )
 node scripts/preflight.mjs
 if errorlevel 1 goto fail
-if not exist web\dist\index.html (
+if not exist web\dist\.built-2.3.0 (
  call npm run build
  if errorlevel 1 goto fail
+ if not exist web\dist\index.html goto fail
+ echo OK>web\dist\.built-2.3.0
 )
 if not defined PORT set PORT=4600
 start "" /b powershell.exe -NoProfile -Command "Start-Sleep -Seconds 3; Start-Process ('http://localhost:' + $env:PORT)"

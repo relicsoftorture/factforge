@@ -45,6 +45,11 @@ export async function createApp(o: { dataDir: string; port: number; demo: boolea
   const yt = createYouTube({ clientId: () => settings.get().googleClientId, clientSecret: () => settings.get().googleClientSecret });
   const saveTokens = (id: number) => (t: Tokens) => db.update('channels', id, { tokens: settings.encrypt(JSON.stringify(t)) });
   const local = createOllama({ url: () => settings.get().ollamaUrl, model: () => settings.get().localModel || pickModel() });
+  const session = (c:ChannelRow) => yt.session(JSON.parse(settings.decrypt(c.tokens!)), (t) => {
+      const encrypted=settings.encrypt(JSON.stringify(t));
+      const result=db.run('UPDATE channels SET tokens=? WHERE id=? AND tokens=? AND yt_id=?',encrypted,c.id,c.tokens!,c.yt_id);
+      if(result.changes) c.tokens=encrypted;
+    });
   const engine = createEngine({
     local, studio:editor(local), previewClip:async()=>{
       if(db.get("SELECT id FROM previews WHERE status IN ('queued','rendering','review','approved','failed') AND category='clips'"))return;
@@ -53,11 +58,7 @@ export async function createApp(o: { dataDir: string; port: number; demo: boolea
       try{id=previews.enqueueMoment();}catch(e){if((e as Error).message.startsWith('No eligible'))return;throw e;}
       await previews.render(id);
     }, facts: createFacts(), db, settings, dataDir: o.dataDir, now: Date.now, rng: Math.random,
-    session: (c) => yt.session(JSON.parse(settings.decrypt(c.tokens!)), (t) => {
-      const encrypted=settings.encrypt(JSON.stringify(t));
-      const result=db.run('UPDATE channels SET tokens=? WHERE id=? AND tokens=? AND yt_id=?',encrypted,c.id,c.tokens!,c.yt_id);
-      if(result.changes) c.tokens=encrypted;
-    }),
+    session,
     writer: createWriter({ engine: () => { const s = settings.get(); return usesClaude(s) ? { kind: 'claude', apiKey: s.anthropicKey } : { kind: 'local', ask: local.ask }; }, onSpend: (usd) => engine.spend(usd) }),
     media: createMedia(settings.get, o.dataDir, (seconds) => engine.heard(seconds)),
     finder: createFinder({ keys: () => { const s = settings.get(); return { google: s.googleApiKey, twitchId: s.twitchClientId, twitchSecret: s.twitchClientSecret }; } }),
@@ -159,7 +160,7 @@ export async function createApp(o: { dataDir: string; port: number; demo: boolea
     return reply.sendFile(p.id+'.mp4',resolve(o.dataDir,'previews'));
   });
 
-  app.post('/api/settings', (req) => { settings.save(req.body as never); return { ok: true }; });
+  app.post('/api/settings', (req) => { settings.save(req.body as never); if(req.body&&typeof req.body==='object'&&('googleClientId' in req.body||'googleClientSecret' in req.body)){states.clear();currentLogin.clear();} return { ok: true }; });
 
   app.post('/api/local/check', async () => { live(); await local.check(); return local.status(); });
   app.post('/api/local/pull', async () => {
@@ -228,22 +229,54 @@ export async function createApp(o: { dataDir: string; port: number; demo: boolea
     return { id: db.insert('channels', { name: 'New channel', mode:'review', categories:'["trends"]', color, created_at: new Date().toISOString(), ...('role' in patch && patch.role === 'lab' ? { categories: '["trends"]' } : {}), ...patch }) };
   });
   app.post('/api/channels/:id', (req) => { const c = channelOf(req.params); db.update('channels', c.id, channelPatch(req.body)); return { ok: true }; });
-  app.post('/api/channels/:id/unlink', (req) => { const c = channelOf(req.params); db.update('channels', c.id, { tokens: null, problem: null, mode: 'paused' }); return { ok: true }; });
+  app.post('/api/channels/:id/check',async req=>{
+    live();
+    const c=channelOf(req.params);
+    if(!c.tokens||!c.yt_id)throw new Refusal(409,'Link this profile first.');
+    const client=session(c);
+    const info=await plain(client.channel());
+    if(info.ytId!==c.yt_id)throw new Refusal(409,'Wrong YouTube identity. Reconnect this profile.');
+    await plain(client.totals());
+    const current=channelOf(req.params);
+    if(current.tokens!==c.tokens||current.yt_id!==c.yt_id)throw new Refusal(409,'Connection changed. Test again.');
+    return {name:info.name,id:info.ytId,handle:info.handle};
+  });
+  app.post('/api/channels/:id/unlink', (req) => {
+    const c=channelOf(req.params);
+    if(db.get("SELECT id FROM videos WHERE channel_id=? AND status='uploading'",c.id))throw new Refusal(409,'Wait for the current upload to finish before unlinking.');
+    invalidateLogin(c.id);
+    db.transaction(()=>{
+      db.update('channels',c.id,{tokens:null,problem:null,mode:'paused'});
+      db.run("UPDATE videos SET status='review',visibility='private',note='Reapprove after reconnecting' WHERE channel_id=? AND status='ready'",c.id);
+      db.run('DELETE FROM video_observations WHERE video IN (SELECT id FROM videos WHERE channel_id=?)',c.id);
+    });
+    return {ok:true};
+  });
   app.post('/api/channels/:id/remove', (req) => {
     const c = channelOf(req.params);
     if (c.tokens) throw new Refusal(409, 'Unlink this channel before removing it.');
+    invalidateLogin(c.id);
     db.run('DELETE FROM channels WHERE id = ?', c.id); return { ok: true };
   });
 
   /* Google sign-in */
   const states = new Map<string, { channel: number; until: number }>();
+  // Track in-flight exchanges as well as unused links, even when SQLite reuses an ID.
+  const currentLogin=new Map<number,string>();
+  function invalidateLogin(id:number){
+    const key=currentLogin.get(id);
+    if(key)states.delete(key);
+    currentLogin.delete(id);
+  }
   const page = (reply: FastifyReply, code: number, message: string) => reply.code(code).type('text/html').send(`<!doctype html><meta charset="utf-8"><title>Master Control</title><body style="font:18px system-ui;max-width:34rem;margin:15vh auto;padding:0 1rem"><p>${message.replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;'))}</p><p><a href="/#channels">Back to Master Control</a></p>`);
   app.get('/oauth/start/:id', (req, reply) => {
     live();
     const c = channelOf(req.params), s = settings.get();
     if (!s.googleClientId || !s.googleClientSecret) return page(reply, 400, 'Add your Google client ID and secret in Settings first.');
-    for (const [k, v] of states) if (v.until < Date.now()) states.delete(k);
+    for (const [k, v] of states) if (v.until < Date.now()) invalidateLogin(v.channel);
+    invalidateLogin(c.id);
     const state = randomBytes(24).toString('base64url');
+    currentLogin.set(c.id,state);
     states.set(state, { channel: c.id, until: Date.now() + 10 * 60_000 });
     return reply.redirect(yt.authUrl(redirect, state));
   });
@@ -251,21 +284,24 @@ export async function createApp(o: { dataDir: string; port: number; demo: boolea
     const q = z.object({ state: z.string().default(''), code: z.string().optional(), error: z.string().optional() }).parse(req.query), pending = states.get(q.state);
     states.delete(q.state);
     if (!pending || pending.until < Date.now()) return page(reply, 400, 'This sign-in link expired. Start again from Channels.');
-    if (!q.code) return page(reply, 400, 'Google sign-in was cancelled. Nothing was linked.');
     try {
+      if (!q.code) return page(reply, 400, 'Google sign-in was cancelled. Nothing was linked.');
       const c = need(db.get<ChannelRow>('SELECT * FROM channels WHERE id = ?', pending.channel)), tokens = await yt.exchange(q.code, redirect);
       const info = await yt.session(tokens, () => {}).channel();
       const latest=channelOf({id:c.id});
-      if(latest.tokens!==c.tokens || latest.yt_id!==c.yt_id) return page(reply,409,'Channel changed. Please reconnect.');
+      if(currentLogin.get(c.id)!==q.state||pending.until<Date.now()||latest.tokens!==c.tokens || latest.yt_id!==c.yt_id) return page(reply,409,'Channel changed. Please reconnect.');
       if (c.yt_id && c.yt_id !== info.ytId) return page(reply, 409, `You picked ${info.name}, but this place belongs to ${c.name}. Sign in again and choose ${c.name}.`);
       const other = db.get<ChannelRow>('SELECT * FROM channels WHERE yt_id = ? AND id != ?', info.ytId, c.id);
       if (other) return page(reply, 409, `${info.name} is already linked. Sign in again and choose a different channel.`);
+      db.transaction(()=>{
       saveTokens(c.id)(tokens);
       db.update('channels', c.id, { name: info.name, handle: info.handle, yt_id: info.ytId, uploads_playlist: info.uploadsPlaylist, subs: info.subs, total_views: info.totalViews, problem: null, failures: 0 });
+      });
       db.log('good', `Linked ${info.name}.`, c.id);
       void engine.runJob('sync');
       return reply.redirect('/#channels');
     } catch (e) { return page(reply, 502, `Google sign-in did not finish: ${(e as Error).message}`); }
+    finally{if(currentLogin.get(pending.channel)===q.state)invalidateLogin(pending.channel);}
   });
 
   /* Videos */

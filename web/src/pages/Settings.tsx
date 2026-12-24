@@ -65,7 +65,7 @@ export function Settings() {
   return <>
     <header className="top"><h1>Settings</h1><p>Keys are encrypted and stay on this computer. The app has to stay running for autopilot to work.</p></header>
     <Panel title="Set up"><ol className="steps">
-      <Step ok={x.googleClientId && x.googleClientSecret} title="Tell Google about this app"><div className="prose"><p>In <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noreferrer">Google Cloud</a>, make one project and turn on <b>YouTube Data API v3</b> and <b>YouTube Analytics API</b>. Create an OAuth client of type <b>Web application</b> with this redirect address:</p><p><code>{s.redirect}</code></p><p>Then publish the app under Audience, so its status is <b>In production</b>. Left in Testing, Google signs every channel out after seven days.</p></div>
+      <Step ok={x.googleClientId && x.googleClientSecret} title="Tell Google about this app"><div className="prose"><p>In <a href="https://console.cloud.google.com/apis/library" target="_blank" rel="noreferrer">Google Cloud</a>, make one project and turn on <b>YouTube Data API v3</b> and <b>YouTube Analytics API</b>. Create an OAuth client of type <b>Web application</b> with this redirect address:</p><p><code>{s.redirect}</code></p><p>For an initial test, add your own Google account as a test user under Audience. Reconnect if Google access expires.</p></div>
         <Secret k="googleClientId" label="Google client ID" /><Secret k="googleClientSecret" label="Google client secret" /></Step>
       <Step ok={writes(s)} title="Get the free writer"><Writer /></Step>
       <Step ok={linked} title="Link your channels"><p><a href="#channels">Go to Channels</a> and start with the lab.</p></Step>

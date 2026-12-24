@@ -30,8 +30,18 @@ function Row({ c }: { c: Channel }) {
     <Meter label="Engaged views, 90 days (estimate)" value={Math.min(1, c.shorts_views_90d / t.need.shortsViews)} detail={`${num(c.shorts_views_90d)} of ${num(t.need.shortsViews)}`} color={color} />
     <Meter label="or watch hours, one year" value={Math.min(1, c.watch_hours_365d / t.need.watchHours)} detail={`${num(c.watch_hours_365d)} of ${num(t.need.watchHours)}`} color={color} />
   </>;
+  const [checking,setChecking]=useState(false);
+  async function checkConnection(){
+    setChecking(true);
+    try{
+      const info=await post<{name:string;id:string}>('channels/'+c.id+'/check');
+      window.alert(info.name+' ('+info.id+') — Channel identity and Analytics access verified. Upload access remains untested.');
+    }catch(e){window.alert((e as Error).message)}finally{setChecking(false)}
+  }
   return <article className="channel">
     <header><h2><Dot color={c.color} />{c.name}</h2><p>{channelLine(c)}. {c.categories.length ? c.categories.map((k) => CATEGORY[k].name).join(', ') : 'No category'}{c.handle && <span className="soft"> {c.handle}</span>}</p><span className={`mode m-${c.mode}`}>{c.export_only ? (c.mode==='paused'?'Paused':'Local export') : !c.linked ? 'Not linked' : c.problem ? 'Stopped' : { autopilot: 'On autopilot', review: 'You review', paused: 'Paused' }[c.mode]}</span></header>
+    {c.linked&&<p className="soft">{c.handle} · {c.yt_id} <button className="btn quiet" disabled={checking} onClick={checkConnection}>{checking?'Checking…':'Check connection'}</button></p>}
+    {c.linked&&!!c.export_only&&<p className="notice">Uploads are disabled. Turn off Local export only in Edit when ready.</p>}
     {c.problem && <p className="notice bad">{c.problem} <a className="btn primary" href={`/oauth/start/${c.id}`}>Reconnect</a></p>}
     {!c.linked?<p className="soft">{c.export_only?'Export-only profile. Open Studio to make a local draft.':'Link a channel to sync its analytics.'}</p>:<div className="channel-body">
       <dl className="facts"><div><dt>Ad revenue recorded here</dt><dd>{c.revenue_known===0?'Unavailable':c.monetized ? money(c.revenue_total) : 'Not monetized'}</dd></div><div><dt>Views, 30 days</dt><dd>{num(c.views30)}</dd></div><div><dt>New subscribers, 30 days</dt><dd>{num(c.subs30)}</dd></div><Spark values={c.spark} color={c.color} /></dl>
@@ -46,7 +56,7 @@ function Row({ c }: { c: Channel }) {
       <div>{!c.linked && <a className="btn primary" href={`/oauth/start/${c.id}`}>Link YouTube</a>}<button className="btn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Edit'}</button></div></footer>
     {open && <div className="drawer"><Form start={c} label="Save changes" submit={async (d) => { if (await act(`channels/${c.id}`, { name:d.name,export_only:!!d.export_only,niche: d.niche, role: d.role, persona: d.persona, mode: d.mode, per_day: d.per_day, categories: d.categories, voice: d.voice }, 'Changes saved')) setOpen(false); }} />
       <div className="row"><Act path={`channels/${c.id}`} body={{ monetized: !c.monetized }} done="Saved">{c.monetized ? 'Mark as not monetized' : 'Mark as monetized'}</Act>
-        {c.linked ? <Act path={`channels/${c.id}/unlink`} kind="danger" done="Channel unlinked" confirm={`Unlink ${c.name}? It stops posting. Its history stays here.`}>Unlink</Act>
+        {c.linked ? <Act path={`channels/${c.id}/unlink`} kind="danger" done="Channel unlinked" confirm={`Unlink ${c.name}? Queued releases return to review. Learning snapshots are cleared. An upload already in progress may finish.`}>Unlink</Act>
           : <Act path={`channels/${c.id}/remove`} kind="danger" done="Channel removed" confirm={`Remove ${c.name} and its history from this app? Nothing changes on YouTube.`}>Remove</Act>}</div></div>}
   </article>;
 }
@@ -55,6 +65,13 @@ export function Channels() {
   const { s, say,act } = useDesk(), [query,search]=useState(''), [order,sort]=useState('default'), [adding, setAdding] = useState(false), ready = s.settings.googleClientId && s.settings.googleClientSecret, hasLab = s.channels.some((c) => c.role === 'lab');
   return <>
     <header className="top with-action"><h1>Channels</h1><div className="row"><Act path="run/sync" done="Refreshing from YouTube">Refresh now</Act>{s.channels.length < 20 && <button className="btn primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Add a channel'}</button>}</div></header>
+    {!s.demo&&<Panel title="First connection">
+      <p>{ready?'Google credentials saved. Link one profile in Review mode.':'Add your Google client ID and secret in Settings.'} Use this exact redirect URI in Google Cloud.</p>
+      <code>{s.redirect}</code>
+      <p className="soft">After linking, check the channel ID and use Check connection. Keep the first upload private and confirm it in YouTube Studio.</p>
+      {s.settings.autopilot&&<p className="notice">Autopilot is on. <Act path="settings" body={{autopilot:false}} done="Autopilot paused">Pause autopilot</Act></p>}
+      {!ready&&<a href="#settings">Open Settings</a>}
+    </Panel>}
     {adding && <Panel title={hasLab ? 'Add a growth channel' : 'Add your lab channel'}>
       <Form label="Create profile" start={{name:'Channel '+(s.channels.length+1),export_only:1,role:hasLab?'growth':'lab',niche:'Gaming',persona:'',mode:'review',per_day:1,voice:'',categories:[]}} submit={async d=>{
         if(!d.export_only&&!ready&&!s.demo){say('Set up Google in Settings or select local export.',true);return}

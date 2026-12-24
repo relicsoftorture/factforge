@@ -2,7 +2,7 @@
 
 **2.2** — [Learning, visual inspection and setup](RELEASE.md#220--learning-and-local-visual-inspection). Open Format Lab to suggest a format, analyze an owned recording and review the result. Enable optional scene scanning in Clips.
 
-See [START-HERE.md](START-HERE.md) for Windows setup, the free local workflow and release controls. Version 2.2.0 supports up to 20 profiles. This reference also describes the optional legacy workflows.
+See [START-HERE.md](START-HERE.md) for Windows setup, the free local workflow and release controls. Version 2.3.0 supports up to 20 profiles. This reference also describes the optional legacy workflows.
 
 It runs on your own computer. Your keys and data stay there, apart from the requests it sends to the services you connect.
 

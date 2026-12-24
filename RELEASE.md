@@ -46,3 +46,10 @@ The original Node, Fastify, React and SQLite app remains in place. The archive i
 - Pick an audience in Format Lab and click Suggest a format. After at least four public examples across two formats within the same category, a clear leader at the 72-hour observation suggests which format to retry. Otherwise the app falls back to local editorial decisions. This is a small experiment, not evidence that the format caused the outcome. Selecting an audience does not assign an upload.
 - Clips has an optional visual scan. FFmpeg checks keyframe changes and the configured local vision model describes selected cuts. A cut alone cannot approve publication. Format Lab can draft captions from four ordered stills of an authorized asset. Select footage, start and length, then use Suggest format and render preview for the combined workflow. The output stays unassigned. Local inference needs a compatible installed Ollama vision model on loopback. Review the draft for errors. Frame sampling can miss brief events.
 - The scheduler runs resource-intensive jobs sequentially so background rendering cannot continually block VOD analysis. Hardware throughput, model quality and live YouTube data require validation on the target system.
+
+## 2.3.0 — Account setup and reconnection
+
+- Channels shows the OAuth redirect URI, account identity and local-export status. Check connection reads the channel and Analytics totals without uploading. A successful check leaves upload access unverified.
+- Starting another sign-in, changing Google credentials, removing or unlinking a profile invalidates older callbacks. Late analytics responses are discarded when the connection changes.
+- Unlinking pauses the profile, clears its learning snapshots and returns ready uploads to private review. Other history remains local. Finish active uploads before unlinking.
+- The Windows launcher refreshes the dashboard on the first launch of this release. For a first upload choose a private test and check the result in Studio.

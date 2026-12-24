@@ -1,9 +1,9 @@
-# FactForge · Master Control 2.1.0
+# FactForge · Master Control 2.3.0
 
 ## Windows 11
 
 1. Extract the entire folder to a writable location. Install [Node.js 24 LTS](https://nodejs.org/) and double-click **Start.cmd**. The first run downloads npm dependencies. Keep the console open while scheduling work. The dashboard opens at http://localhost:4600.
-2. Keep Zero cost enabled. In Channels choose Add a channel, leave Local export only checked, and create one Global lab profile if testing facts, or keep the new Gaming profile for clips. The default is review mode and one trend Short per day. Use separate editorial identities for additional channels.
+2. Keep Zero cost enabled. In Channels choose Add a channel, leave Local export only checked, and create one Global lab profile if testing facts, or keep the new Gaming profile for clips. Dashboard profiles start in Review mode with automatic categories off. Use separate editorial identities for additional channels.
 3. For an isolated test, open a terminal in this folder after setup and run `node scripts/smoke.mjs`. It creates an independent test database, renders a math story, checks the video and prints its path. The first narration downloads Kokoro weights. No Google account or writer is required.
 4. To render your own story, enable the master autopilot switch, open Studio and enter the topic, angle, HTTPS source, verified notes and finished script. Use one sentence per line, up to 32 lines of 300 characters each. Check the production timer in Studio. In Queue preview the result, inspect the evidence report and save the export. Studio briefs stay local even if a channel is later linked.
 5. For automatic writing, install [Ollama](https://ollama.com/download), open it and choose qwen3.5:4b in Settings for the 3060 Ti. Download the model there or run `ollama pull qwen3.5:4b`. Keep discovery, planning and production enabled. The computer must be awake. Network access is needed for feeds, research and model downloads.
@@ -11,7 +11,7 @@
 
 ## Uploads
 
-Use README.md for Google configuration. Start with one authorized channel in Review mode. Disable Local export only for that profile, link it and verify its identity. New scheduled productions can now be released. Reviewed uploads default to private. Confirm visibility, audience and synthetic media choices. Inspect the result in YouTube Studio before allowing public posts.
+Use README.md for Google configuration. Start with one authorized channel in Review mode. Disable Local export only for that profile, link it and use Check connection to verify its identity and Analytics access. This check does not try an upload. New scheduled productions can now be released. Reviewed uploads default to private. Confirm visibility, audience and synthetic media choices. Inspect the result in YouTube Studio before allowing public posts.
 
 Unattended public trend uploads require the master switch, a linked non-local Autopilot profile, the release timer and the public posting checkbox in Settings under Limits. Use only for general audiences. This path declares synthetic media. Warnings and RSS-discovered stories require review. The separate legacy clip and long-form options have independent rules. Leave those categories off for a Shorts-only channel. Disable autopilot before changing accounts. In-flight uploads cannot be recalled.
 
@@ -25,7 +25,7 @@ An ambiguous upload stays on hold. Inspect YouTube Studio before closing the hol
 
 ## Gaming clips
 
-Create or edit a profile with niche **Gaming** and only **Clips** enabled. Keep Review and Local export only checked for the first test. Enable autopilot, open Clips and refresh the game chart. Add a creator source only with permission to edit and monetize its recordings. Supply a recording through the documented local intake, with the game name in the stream title. Clip selection uses the game priority and moment score. Steam rankings measure players on Steam, not viewers across all platforms; there is no automated acquisition of third-party footage.
+Create or edit a profile with niche **Gaming** and only **Clips** enabled. Keep Review and Local export only checked for the first test. Enable autopilot, open Clips and refresh the game chart. Add a creator source only with permission to edit and monetize its recordings. Supply a recording through the documented local intake, with the game name in the stream title. Clip selection uses moment quality and your editorial preferences. Steam rankings measure players on Steam, not viewers across all platforms; there is no automated acquisition of third-party footage.
 
 ## Format Lab — preview-first Shorts
 
