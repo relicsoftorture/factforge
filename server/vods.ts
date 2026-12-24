@@ -163,13 +163,15 @@ export function createVods(d: VodDeps) {
     if (!v) return false;
     const s = source(v.source_id), file = v.file!;
     try {
-      const { seconds, levels } = await d.media.listen(file);
+      const { seconds, levels,scenes,scanFailed } = await d.media.listen(file);
+      if(scanFailed)d.log('warn','Visual scan failed. Continuing with other signals.');
       const sameLength = !v.seconds || Math.abs(seconds - v.seconds) <= Math.max(60, v.seconds * 0.02);
       const hits = fromLoudness(levels);
       if (sameLength) {
         hits.push(...marks(v.id));
         if (s.kind !== 'campaign') hits.push(...await d.finder.signals(s.kind, s.ext_id, v).catch((e: Error) => { d.log('warn', `Using sound only for "${v.title}": ${e.message}`); return []; }));
       } else d.log('warn', `The recording of "${v.title}" is a different length from the stream, so comment times were ignored.`);
+      for(const at of scenes??[])hits.push({start:Math.max(0,at-8),end:Math.min(seconds,at+10),signal:'scene',note:'',weight:0.8});
       const found = detect(hits, seconds, many(seconds));
 
       const windows: { from: number; to: number; words: Word[] }[] = [];
@@ -192,7 +194,7 @@ export function createVods(d: VodDeps) {
         replaceMoments(v.id, rows.filter((r, i) => !rows.slice(0, i).some((o) => o.start < r.end && o.end > r.start)));
       } else {
         // Without words, trust viewers but not noise alone. Campaign footage has no viewers, so noise is all there is.
-        replaceMoments(v.id, found.map((m) => ({ ...m, status: s.kind === 'campaign' || m.signals.some((x) => x !== 'loud' && x !== 'chapters') ? 'picked' : 'found' })));
+        replaceMoments(v.id, found.map((m) => ({ ...m, status: s.kind === 'campaign' || m.signals.some((x) => x !== 'loud' && x !== 'chapters' && x !== 'scene') ? 'picked' : 'found' })));
       }
       db.update('vods', v.id, { dug_at: iso(), seconds: v.seconds && sameLength ? v.seconds : Math.round(seconds) });
       const n = db.get<{ n: number }>("SELECT COUNT(*) n FROM moments WHERE vod_id = ? AND status = 'picked'", v.id)!.n;

@@ -9,7 +9,7 @@ export class YouTubeError extends Error {
 export interface Tokens { access: string; refresh: string; expires: number }
 export interface ChannelInfo { ytId: string; name: string; handle: string | null; subs: number; totalViews: number; uploadsPlaylist: string }
 export interface UploadInfo { privacy?: string; id: string; title: string; publishedAt: string; views: number; likes: number; comments: number; seconds: number }
-export interface VideoReport { id: string; subsGained: number; avgPct: number | null; revenue: number | null }
+export interface VideoReport { engaged?:number; seconds?:number; shares?:number; id: string; subsGained: number; avgPct: number | null; revenue: number | null }
 export interface Upload { visibility?: "public"|"unlisted"|"private"; kids?: boolean; file: string; title: string; description: string; tags: string[]; synthetic: boolean; paid: boolean }
 export interface TrendVideo { id: string; title: string; channel: string; views: number; viewsPerHour: number }
 
@@ -105,7 +105,18 @@ export function createYouTube(o: { clientId: () => string; clientSecret: () => s
         },
         async videoReports(): Promise<VideoReport[]> {
           const { known, rows } = await withRevenue({ startDate: daysAgo(365), dimensions: 'video', metrics: 'views,subscribersGained,averageViewPercentage', sort: '-views', maxResults: '200' });
-          return rows.map((r) => ({ id: String(r[0]), subsGained: Number(r[2]), avgPct: Number(r[3]), revenue: known ? Number(r[4]) : null }));
+          const base:VideoReport[]=rows.map(r=>({id:String(r[0]),subsGained:Number(r[2]),avgPct:r[3]==null?null:Number(r[3]),revenue:known?Number(r[4]):null}));
+          if(!base.length)return base;
+          try{
+            const more=await report({startDate:daysAgo(365),dimensions:'video',metrics:'engagedViews,averageViewDuration,shares,views',sort:'-views',maxResults:'200'});
+            const index=new Map(more.map(r=>[String(r[0]),r]));
+            for(const item of base){
+              const r=index.get(item.id);
+              if(r&&r.length>=4&&r.slice(1,4).every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0))
+                Object.assign(item,{engaged:Number(r[1]),seconds:Number(r[2]),shares:Number(r[3])});
+            }
+          }catch(e){if(!(e instanceof YouTubeError)||!['forbidden','other'].includes(e.kind))throw e;}
+          return base;
         },
         async uploads(playlist: string): Promise<UploadInfo[]> {
           const all: UploadInfo[]=[];

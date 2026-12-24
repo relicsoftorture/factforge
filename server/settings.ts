@@ -28,6 +28,7 @@ const shape = {
   /** Long videos per channel per week, and what 1,000 views of one are assumed to pay until a channel earns. */
   longPerWeek: z.number().int().min(0).max(3),
   /** Long videos wait for a person even on autopilot: nine minutes leave a lot of room for mistakes. */
+  visualScan:z.boolean(),
   autoShorts: z.boolean(),
   reviewLong: z.boolean(),
   longRpm: z.number().positive().max(200),
@@ -47,7 +48,7 @@ const SECRETS = ['googleClientId', 'googleClientSecret', 'anthropicKey', 'eleven
 
 const defaults: Settings = {
   googleClientId: '', googleClientSecret: '', anthropicKey: '', elevenLabsKey: '', pexelsKey: '', pixabayKey: '', googleApiKey: '', twitchClientId: '', twitchClientSecret: '', notifyUrl: '', intakeToken: '',
-  autopilot: false, zeroCost: true, ollamaUrl: 'http://127.0.0.1:11434', localModel: '', voiceId: '21m00Tcm4TlvDq8ikWAM', rpm: 0.05, subValue: 0.02, claudeDailyBudget: 3, maxPostsPerDay: 18, longPerWeek: 1, reviewLong: true, autoShorts: false, longRpm: 2.5, submitWithinMinutes: 30,
+  autopilot: false, zeroCost: true, ollamaUrl: 'http://127.0.0.1:11434', localModel: '', voiceId: '21m00Tcm4TlvDq8ikWAM', rpm: 0.05, subValue: 0.02, claudeDailyBudget: 3, maxPostsPerDay: 18, longPerWeek: 1, reviewLong: true, autoShorts: false, visualScan:false, longRpm: 2.5, submitWithinMinutes: 30,
   blockedTopics: ['election', 'politics', 'war', 'suicide', 'medical advice', 'investment advice', 'for kids', 'celebrity gossip', 'crime victim'],
   campaignRules: defaultRules, playbook: [], doneMoves: [],
 };

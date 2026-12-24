@@ -22,6 +22,8 @@ import { VOICES } from './speech.ts';
 import { createPreviews,previewInput,releaseInput } from './preview.ts';
 import {scanFormats,formats,recipe} from './formats.ts';
 import { editor } from './studio.ts';
+import {frames,describe} from './vision.ts';
+import {recommend} from './feedback.ts';
 import { probe } from './render.ts';
 
 class Refusal extends Error { statusCode: number; constructor(code: number, message: string) { super(message); this.statusCode = code; } }
@@ -31,7 +33,12 @@ const Id = z.object({ id: z.coerce.number().int().positive() });
 export async function createApp(o: { dataDir: string; port: number; demo: boolean; password?: string; publicUrl?: string }) {
   mkdirSync(join(o.dataDir, 'assets'), { recursive: true });
   const db = openDb(join(o.dataDir, 'master-control.db')), settings = createSettings(db, o.dataDir);
-  const previews=createPreviews(db,o.dataDir);
+  const previews=createPreviews(db,o.dataDir,async(file,start,length)=>{
+    const cfg=settings.get();
+    if(!cfg.visualScan)return null;
+    const draft=await describe(cfg.ollamaUrl,cfg.localModel||pickModel(),await frames(file,start,length),'streamer highlight');
+    return draft.scene;
+  });
   const origin = o.publicUrl?.replace(/\/$/, '') ?? `http://localhost:${o.port}`, redirect = `${origin}/oauth/callback`;
   const hosts = new Set([`localhost:${o.port}`, `127.0.0.1:${o.port}`, new URL(origin).host]);
 
@@ -100,6 +107,27 @@ export async function createApp(o: { dataDir: string; port: number; demo: boolea
   app.post('/api/format/moment',async req=>{
     live();const {moment}=z.strictObject({moment:z.number().int().positive().optional()}).parse(req.body);
     const id=previews.enqueueMoment(moment);void previews.render(id);return {id};
+  });
+  app.post('/api/format/recommend',req=>{
+    const {category,channel}=z.strictObject({category:z.enum(['memes','screen']),channel:z.number().int().positive().optional()}).parse(req.body);
+    return recommend(db,category,channel);
+  });
+  app.post('/api/format/reset',()=>{
+    live();db.run('DELETE FROM editorial_votes');return {ok:true};
+  });
+  let seeing=false;
+  app.post('/api/format/vision',async req=>{
+    live();
+    const b=z.strictObject({asset:z.number().int().positive(),start:z.number().min(0),length:z.number().min(6).max(25),format:recipe,category:z.enum(['memes','screen'])}).parse(req.body);
+    const {asset,path}=previews.assetOf(b.asset);
+    if(b.start+b.length>asset.duration+0.05)throw new Refusal(400,'Choose an interval inside the recording.');
+    if(seeing)throw new Refusal(409,'Another visual analysis is in progress.');
+    seeing=true;
+    try{
+      const cfg=settings.get(),model=cfg.localModel||pickModel();
+      const images=await plain(frames(path,b.start,b.length));
+      return await plain(describe(cfg.ollamaUrl,model,images,b.category==='screen'?'Original film criticism about the visible editing or composition, structured as '+b.format:b.format));
+    }finally{seeing=false;}
   });
   app.post('/api/format/copy',async req=>{
     live();const {format,scene}=z.strictObject({format:recipe,scene:z.string().trim().min(12).max(1000)}).parse(req.body);

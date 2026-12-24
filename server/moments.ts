@@ -1,6 +1,6 @@
 /** Finds the moments worth clipping in a long stream. Everything here is plain arithmetic, so it can be tested without a video. */
 
-export type Signal = 'marked' | 'clips' | 'comments' | 'chapters' | 'loud';
+export type Signal = 'marked' | 'clips' | 'comments' | 'chapters' | 'loud' | 'scene';
 export interface Hit { start: number; end: number; weight: number; signal: Signal; note: string }
 export interface Found { start: number; peak: number; end: number; score: number; signals: Signal[]; note: string }
 export interface Word { text: string; start: number; end: number }

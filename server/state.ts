@@ -6,6 +6,7 @@ import type { Engine } from './engine.ts';
 import { armsOf, CATEGORIES, categoriesOf, clipArms, CLIP_DIMENSIONS, DIMENSIONS } from './choices.ts';
 import { evidence, posterior, verdict } from './learner.ts';
 import {previewRows,previewAssets} from './preview.ts';
+import {preferences} from './feedback.ts';
 import {radar} from './formats.ts';
 import {games} from './games.ts';
 import { INCOME, moves, rate } from './earning.ts';
@@ -14,7 +15,7 @@ import { VOICES, voiceFor } from './speech.ts';
 import { forecast, progress } from './monetization.ts';
 
 const DAY = 864e5;
-const VIDEO_COLUMNS = 'synthetic, local_only, id, channel_id, yt_video_id, status, choices, explore, trend_id, campaign_id, category, moment_id, parent_id, offer_id, related_at, title, description, script, file IS NOT NULL has_file, publish_at, published_at, views, likes, comments, subs_gained, avg_pct, revenue, outcome, note';
+const VIDEO_COLUMNS = 'engaged_views, avg_seconds, shares, synthetic, local_only, id, channel_id, yt_video_id, status, choices, explore, trend_id, campaign_id, category, moment_id, parent_id, offer_id, related_at, title, description, script, file IS NOT NULL has_file, publish_at, published_at, views, likes, comments, subs_gained, avg_pct, revenue, outcome, note';
 type VideoView = Omit<VideoRow, 'choices' | 'file' | 'tags' | 'created_at'> & { choices: Record<string, string>; has_file: number };
 export type State = ReturnType<typeof buildState>;
 
@@ -120,7 +121,7 @@ export function buildState({ db, settings, engine, local, demo, redirect, dataDi
   const sum = (from: number, to: number) => daily.slice(from, to).reduce((n, d) => ({ views: n.views + d.views, revenue: n.revenue + d.revenue }), { views: 0, revenue: 0 });
   return {
     now: new Date(now).toISOString(), demo, redirect, settings: s, channels, daily, videos, trends, previews:previewRows(db), previewAssets:previewAssets(db), radar:radar(db,now), games:games(db,now), campaigns, submissions, todos, categories, sources, vods, looseFiles: engine.vods.looseFiles(), recordingsFolder: engine.vods.folderPath, freeDisk,
-    learning: { dimensions, samples: outcomes.length, playbook: s.playbook, clips: { dimensions: clipDimensions, samples: clipOutcomes.length } },
+    learning: { editorial:preferences(db), dimensions, samples: outcomes.length, playbook: s.playbook, clips: { dimensions: clipDimensions, samples: clipOutcomes.length } },
     totals: {
       ads: rows.reduce((n, c) => n + c.revenue_total, 0), last30: sum(60, 90), prior30: sum(30, 60),
       other: bySource.reduce((n, x) => n + x.total, 0), other30: bySource.reduce((n, x) => n + x.last30, 0),

@@ -16,6 +16,7 @@ import { channelPosterior, choose, evidence, lifts, videoValue, type Outcome } f
 import { tooSimilar } from './similarity.ts';
 import { dueAt, evaluate, parseCampaigns } from './campaigns.ts';
 
+import {observe} from './feedback.ts';
 import {scanFormats,nextRadarQuery} from './formats.ts';
 import {refreshGames,gamingNiche} from './games.ts';
 import {quality,editor,discover,digest,fitsNiche} from './studio.ts';
@@ -105,6 +106,10 @@ export function createEngine(d: EngineDeps) {
         db.insert('videos', { ...facts, channel_id: c.id, yt_video_id: u.id, status: u.privacy&&u.privacy!=='public'?'uploaded':'published', title: u.title, published_at: u.publishedAt, created_at: u.publishedAt, category: 'other', note: 'Posted outside this app' });
       }
       for (const r of reports) {
+        if(r.engaged!==undefined){
+          db.run('UPDATE videos SET engaged_views=?,avg_seconds=?,shares=? WHERE yt_video_id=? AND channel_id=?',r.engaged,r.seconds??null,r.shares??null,r.id,c.id);
+          observe(db,r.id,c.id,info.ytId,d.now(),r.engaged);
+        }
         db.run('UPDATE videos SET subs_gained = ?, avg_pct = ?, revenue = CASE WHEN ? > 0 THEN ? ELSE revenue END WHERE yt_video_id = ? AND channel_id=?', r.subsGained, r.avgPct, r.revenue ?? 0, r.revenue ?? 0, r.id,c.id);
       }
       db.run("UPDATE videos SET note='Check YouTube Studio before closing this attempt. Automatic retry blocked.' WHERE channel_id=? AND status='needs_check'", c.id);
@@ -553,6 +558,7 @@ export function createEngine(d: EngineDeps) {
   function tidy(): void {
     const old = iso(d.now() - 7 * DAY);
     vods.forget();
+    db.run('DELETE FROM video_observations WHERE observed<? OR NOT EXISTS(SELECT 1 FROM videos v JOIN channels c ON v.channel_id=c.id WHERE v.id=video_observations.video AND c.tokens IS NOT NULL AND c.yt_id=video_observations.owner)',iso(d.now()-28*DAY));
     db.run('DELETE FROM format_scans WHERE observed < ?',iso(d.now()-7*DAY));
     db.run("UPDATE trends SET examples = '[]', views_per_hour = 0 WHERE last_seen < ?", iso(d.now() - 30 * DAY));
     for (const v of db.all<VideoRow>("SELECT * FROM videos WHERE file IS NOT NULL AND ((status = 'published' AND published_at < ?) OR (status IN ('rejected','failed') AND created_at < ?))", old, old)) {
@@ -580,6 +586,8 @@ export function createEngine(d: EngineDeps) {
     dig: { every: 60_000, run: vods.dig },
   };
   const running=new Set<string>();
+  const heavy=['produce','dig','clip_preview'];
+  let draining=false;
   type Run={name:string;started:string|null;ended:string|null;error:string|null;enabled:number;interval_ms:number|null};
   const schedule=()=>Object.entries(jobs).map(([name,j])=>{
     const r=db.get<Run>('SELECT * FROM runs WHERE name=?',name);
@@ -589,13 +597,25 @@ export function createEngine(d: EngineDeps) {
   const enabled=(name:string)=>db.get<Run>('SELECT enabled FROM runs WHERE name=?',name)?.enabled!==0;
   async function runJob(name:string):Promise<void>{
     if(!Object.hasOwn(jobs,name)||running.has(name)||!enabled(name))return;
-    if(['produce','dig','clip_preview'].includes(name)&&['produce','dig','clip_preview'].some(j=>running.has(j)))return;
+    if(heavy.includes(name)&&heavy.some(j=>running.has(j)))return;
     running.add(name);
     db.run('INSERT INTO runs(name,started) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET started=excluded.started, ended=NULL,error=NULL',name,iso());
     let error:string|null=null;
     try{await jobs[name].run()}catch(e){error=(e as Error).message;log('bad',name+' stopped: '+error)}
     finally{running.delete(name);db.run('UPDATE runs SET ended=?,error=? WHERE name=?',iso(),error,name)}
   }
-  function tick(){for(const j of schedule())if(j.enabled && d.now()>=j.next)void runJob(j.name)}
+  async function tick(){
+    const due=schedule().filter(j=>j.enabled&&d.now()>=j.next);
+    for(const job of due)if(!heavy.includes(job.name))void runJob(job.name);
+    if(draining||heavy.some(j=>running.has(j)))return;
+    draining=true;
+    try{
+      // Run each CPU-heavy job once per cycle. A busy renderer cannot starve the recording scanner.
+      for(const job of due.filter(j=>heavy.includes(j.name)).sort((a,b)=>a.next-b.next)){
+        const current=schedule().find(j=>j.name===job.name)!;
+        if(current.enabled&&current.next<=d.now())await runJob(job.name);
+      }
+    }finally{draining=false;}
+  }
   return { draft,enabled,schedule,vods, sync, learn, outcomes, findTrends, plan, planLong, longBlocked, voiced: d.media.voiced, produceOne, publishDue, intake, settle, closeCampaign, tidy, recover, reflect, spend, heard, used, tick, runJob, running, jobNames: Object.keys(jobs) };
 }

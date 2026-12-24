@@ -95,3 +95,12 @@ test('a thumbnail is sent as a picture to the right video', async () => {
   await yt.session(fresh(), () => {}).thumbnail('vid1', file);
   const r = seen.at(-1)!; assert.equal(r.url.pathname, '/upload/youtube/v3/thumbnails/set'); assert.equal(r.url.searchParams.get('videoId'), 'vid1'); assert.equal(String(r.body), 'JPG');
 });
+
+test('video analytics merge by video ID and preserve missing results',async()=>{
+ handler=({url})=>url.searchParams.get('metrics')?.includes('averageViewDuration')
+  ?{json:{rows:[['second',80,12,3,200]]}}
+  :{json:{rows:[['first',100,1,65,0],['second',200,2,70,0]]}};
+ const rows=await yt.session(fresh(),()=>{}).videoReports();
+ assert.equal(rows[0].engaged,undefined);
+ assert.equal(rows[1].engaged,80);assert.equal(rows[1].shares,3);assert.equal(rows[1].seconds,12);
+});

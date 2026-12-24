@@ -434,3 +434,13 @@ test('a long video waits for a person even on an autopilot channel, unless that 
     assert.equal(longs(t)[0].status, status);
   }
 });
+
+test('simultaneous rendering and VOD jobs drain without starving analysis',async()=>{
+ const t=setup(1);
+ for(const name of t.engine.jobNames)if(!['produce','dig','clip_preview'].includes(name))t.db.run('INSERT INTO runs(name,enabled) VALUES(?,0)',name);
+ await Promise.all([t.engine.tick(),t.engine.tick()]);
+ for(const name of ['produce','dig','clip_preview']){
+  const r=t.engine.schedule().find(x=>x.name===name)!;
+  assert.ok(r.ended,name);assert.equal(r.error,null);
+ }
+});

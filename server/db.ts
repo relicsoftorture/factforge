@@ -8,6 +8,7 @@ export interface ChannelRow {
   voice: string; monetized: number; monetized_at: string | null; revenue_total: number; last_sync: string | null; problem: string | null; failures: number; created_at: string;
 }
 export interface VideoRow {
+  engaged_views?:number|null; avg_seconds?:number|null; shares?:number|null;
   local_only?: number;
   visibility?: 'private'|'unlisted'|'public';
   kids?: number;
@@ -97,6 +98,8 @@ function upgrade(raw: DatabaseSync): void {
   raw.exec(`
     CREATE TABLE IF NOT EXISTS preview_assets(id INTEGER PRIMARY KEY,name TEXT NOT NULL,file TEXT NOT NULL,rights TEXT NOT NULL,duration REAL NOT NULL,created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS previews(id INTEGER PRIMARY KEY,format TEXT NOT NULL,asset_id INTEGER REFERENCES preview_assets(id),hook TEXT NOT NULL,payoff TEXT NOT NULL,title TEXT NOT NULL,length REAL NOT NULL,start REAL,mute INTEGER NOT NULL,status TEXT NOT NULL,note TEXT,digest TEXT,report TEXT,video_id INTEGER REFERENCES videos(id) ON DELETE SET NULL,created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS editorial_votes(preview INTEGER PRIMARY KEY REFERENCES previews(id) ON DELETE CASCADE,category TEXT NOT NULL,feature TEXT NOT NULL,vote INTEGER NOT NULL CHECK(vote IN (-1,1)));
+    CREATE TABLE IF NOT EXISTS video_observations(video INTEGER REFERENCES videos(id) ON DELETE CASCADE,owner TEXT NOT NULL,hours INTEGER,engaged INTEGER NOT NULL,observed TEXT NOT NULL,PRIMARY KEY(video,hours));
     CREATE TABLE IF NOT EXISTS format_scans(query TEXT NOT NULL, observed TEXT NOT NULL, refs TEXT NOT NULL, PRIMARY KEY(query,observed));
     CREATE TABLE IF NOT EXISTS game_charts(appid INTEGER PRIMARY KEY,name TEXT NOT NULL,rank INTEGER NOT NULL,prior_rank INTEGER NOT NULL,peak INTEGER NOT NULL,score INTEGER NOT NULL,chart_at TEXT NOT NULL,checked_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS scripts(video INTEGER PRIMARY KEY REFERENCES videos(id) ON DELETE CASCADE, text TEXT);
@@ -112,6 +115,7 @@ function upgrade(raw: DatabaseSync): void {
   if (!has('channels','export_only')) raw.exec('ALTER TABLE channels ADD COLUMN export_only INTEGER NOT NULL DEFAULT 0');
   if (!has('channels','revenue_known')) raw.exec('ALTER TABLE channels ADD COLUMN revenue_known INTEGER');
   if (!has('videos','visibility')) raw.exec("ALTER TABLE videos ADD COLUMN visibility TEXT");
+  for(const name of ['engaged_views','avg_seconds','shares'])if(!has('videos',name))raw.exec('ALTER TABLE videos ADD COLUMN '+name+' REAL');
   if (!has('videos','kids')) raw.exec("ALTER TABLE videos ADD COLUMN kids INTEGER DEFAULT 0");
   if (!has('videos','local_only')) raw.exec('ALTER TABLE videos ADD COLUMN local_only INTEGER NOT NULL DEFAULT 0');
   if (!has('channels', 'categories')) raw.exec(`BEGIN; ALTER TABLE channels ADD COLUMN categories TEXT NOT NULL DEFAULT '["trends","campaigns"]'; UPDATE channels SET categories = '["trends"]' WHERE role = 'lab'; COMMIT`);

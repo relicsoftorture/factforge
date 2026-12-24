@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { day, hms, money, num, post, useDesk, when, type Moment, type Source, type Vod } from '../api.ts';
 import { Act, Empty, Field, Panel } from '../ui.tsx';
 
-const SIGNAL: Record<string, string> = { marked: 'you marked it', clips: 'viewers clipped it', comments: 'timestamped in comments', chapters: 'chapter', loud: 'loud reaction' };
+const SIGNAL: Record<string, string> = { marked: 'you marked it', clips: 'viewers clipped it', comments: 'timestamped in comments', chapters: 'chapter', loud: 'loud reaction', scene:'visual cut' };
 const at = (url: string | null, s: number) => (url ? `${url}${url.includes('?') ? '&' : '?'}t=${Math.floor(s)}s` : null);
 const tag = (m: Moment, v: Vod) => (m.video ? { published: 'Posted', rejected: 'Dropped', failed: 'Failed' }[m.video] ?? 'In the queue' : m.status === 'picked' ? 'Keeping' : m.status === 'skipped' ? 'Skipped' : v.dug_at ? 'Your call' : 'Found');
 
@@ -68,7 +68,8 @@ export function Clips() {
   const connected = s.channels.some((c) => c.categories.includes('clips')), streams = s.vods.filter((v) => !only || v.source === only), names = [...new Set(s.vods.map((v) => v.source))];
   return <>
     <header className="top with-action"><div><h1>Clips</h1><p>The app checks each streamer every half hour, finds the moments viewers reacted to, and cuts the best ones once it has the recording.</p></div><div className="row"><Act path="run/watch" done="Checking for new streams">Check now</Act><button className="btn primary" onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : 'Follow a streamer'}</button></div></header>
-    <Panel title="Trending PC games" side={<Act path="run/games" done="Checking Steam rankings">Refresh games</Act>}>
+    <Panel title="Visual scan"><label className="check"><input type="checkbox" checked={s.settings.visualScan} onChange={e=>void act('settings',{visualScan:e.target.checked},'Visual scan settings saved')}/> Look for scene changes in new recordings and use local vision for selected previews</label><p className="soft">Adds processing time. Requires a local vision model for descriptions. Every generated clip still waits for approval.</p></Panel>
+    <Panel title="Trending PC games"  side={<Act path="run/games" done="Checking Steam rankings">Refresh games</Act>}>
       <p className="soft">Weekly Steam player peaks and rank movement. Use as background research. Moment quality now decides what gets previewed. Steam coverage does not include every game or platform.</p>
       {s.games.length>0?<div className="scroll"><table><thead><tr><th>Game</th><th>Weekly peak</th><th>Rank</th><th>Priority</th></tr></thead><tbody>{s.games.map(g=><tr key={g.appid}><td><a href={`https://store.steampowered.com/app/${g.appid}/`} target="_blank" rel="noreferrer">{g.name}</a></td><td>{g.peak.toLocaleString()}</td><td>{g.rank}</td><td>{g.score}/100</td></tr>)}</tbody></table></div>:<Empty>Create a Gaming clips profile, enable autopilot and refresh to load rankings.</Empty>}
     </Panel>

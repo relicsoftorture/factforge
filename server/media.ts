@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, openAsBlob, rmSync, writeFileSync }
 import { join, resolve, sep } from 'node:path';
 import type { Word } from './moments.ts';
 import type { Settings } from './settings.ts';
+import {sceneChanges} from './vision.ts';
 import { pieces, stitch, tidyWords } from './hearing.ts';
 import { createSpeech, type Speech } from './speech.ts';
 import { ffmpeg, loudness, pickWindow, probe, renderClip, renderLong, renderShort, wordCaptions, type Beat } from './render.ts';
@@ -15,7 +16,7 @@ export interface Media {
   long(o: { id: number; chapters: Chapter[]; thumbnail: string; style: number; voice: string; out: string }): Promise<{ starts: number[]; seconds: number }>;
   clip(o: { asset: string; length: number; used: number[]; headline: string; framing?: string; style: number; out: string }): Promise<{ start: number }>;
   /** Length of a recording and its loudness each second. Files are named from the data folder. */
-  listen(file: string): Promise<{ seconds: number; levels: number[] }>;
+  listen(file: string): Promise<{ seconds: number; levels: number[]; scenes?:number[]; scanFailed?:boolean }>;
   /** Spoken words with their times in the whole recording, or null when nothing is set up to listen. */
   transcribe(file: string, from: number, length: number): Promise<Word[] | null>;
   moment(o: { file: string; start: number; length: number; headline: string; framing: string; words: Word[]; style: number; out: string }): Promise<void>;
@@ -124,7 +125,11 @@ export function createMedia(settings: () => Settings, dataDir: string, onHeard: 
     async listen(file) {
       const full = inside(file), info = await probe(full);
       if (!info.width) throw new Error('That file has no picture.');
-      return { seconds: info.duration, levels: info.hasAudio ? await loudness(full) : [] };
+      let scenes:number[]|undefined,scanFailed=false;
+      if(settings().visualScan){
+        try{scenes=await sceneChanges(full,info.duration);}catch{scanFailed=true;}
+      }
+      return { scenes,scanFailed,seconds: info.duration, levels: info.hasAudio ? await loudness(full) : [] };
     },
     async transcribe(file, from, length) {
       const key = paid();
